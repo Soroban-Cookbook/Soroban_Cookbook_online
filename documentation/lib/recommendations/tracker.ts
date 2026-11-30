@@ -1,3 +1,5 @@
+import { safeLocalStorage } from '../../src/utils/safeLocalStorage';
+
 export interface UserPreferences {
   categoryPreferences: Record<string, number>;
   tagPreferences: Record<string, number>;
@@ -55,14 +57,7 @@ export function getHistory(): UserHistory {
   if (typeof window === 'undefined') {
     return DEFAULT_HISTORY;
   }
-
-  let raw: string | null;
-  try {
-    raw = localStorage.getItem(STORAGE_KEY);
-  } catch (e) {
-    console.error('Failed to parse recommendation history from localStorage', e);
-    return freshEmptyHistory();
-  }
+  const raw = safeLocalStorage.getItem(STORAGE_KEY);
 
   if (cachedHistory && raw === cachedRawHistory) {
     return copyHistory(cachedHistory);
@@ -87,7 +82,9 @@ export function getHistory(): UserHistory {
     cachedRawHistory = raw;
     return copyHistory(cachedHistory);
   } catch (e) {
-    console.error('Failed to parse recommendation history from localStorage', e);
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('Failed to parse recommendation history from localStorage', e);
+    }
     cachedRawHistory = raw;
     cachedHistory = freshEmptyHistory();
     return copyHistory(cachedHistory);
@@ -96,13 +93,10 @@ export function getHistory(): UserHistory {
 
 export function saveHistory(history: UserHistory): void {
   if (typeof window === 'undefined') return;
-  try {
-    const raw = JSON.stringify(history);
-    localStorage.setItem(STORAGE_KEY, raw);
+  const raw = JSON.stringify(history);
+  if (safeLocalStorage.setItem(STORAGE_KEY, raw)) {
     cachedRawHistory = raw;
     cachedHistory = copyHistory(history);
-  } catch (e) {
-    console.error('Failed to save recommendation history to localStorage', e);
   }
 }
 
@@ -146,11 +140,7 @@ export function trackDocVisit(
 
 export function clearHistory(): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-    cachedRawHistory = null;
-    cachedHistory = freshEmptyHistory();
-  } catch (e) {
-    console.error('Failed to clear recommendation history from localStorage', e);
-  }
+  safeLocalStorage.removeItem(STORAGE_KEY);
+  cachedRawHistory = null;
+  cachedHistory = null;
 }
