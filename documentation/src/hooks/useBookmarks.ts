@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { safeLocalStorage } from '../utils/safeLocalStorage';
 
 const K = 'bookmarks';
@@ -25,6 +25,8 @@ export function useBookmarks() {
     setBookmarks(read());
   }, []);
 
+  const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
+
   const toggleBookmark = (path: string) =>
     setBookmarks((prev) => {
       const next = prev.includes(path) ? prev.filter((x) => x !== path) : [...prev, path];
@@ -47,7 +49,7 @@ export function useBookmarks() {
 
   return {
     bookmarks,
-    isBookmarked: (path: string) => bookmarks.includes(path),
+    isBookmarked: (path: string) => bookmarkSet.has(path),
     toggleBookmark,
     removeBookmark,
     clearBookmarks,
