@@ -1,7 +1,42 @@
-import React from 'react';
+import React, { Profiler } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Stats from './Stats';
+
+describe('Stats', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  beforeEach(() => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      return window.setTimeout(() => callback(Date.now()), 16);
+    });
+  });
+
+  it('updates all counters in a single render for each animation frame', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.mocked(window.requestAnimationFrame).mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    const onRender = vi.fn();
+
+    render(
+      <Profiler id="stats" onRender={onRender}>
+        <Stats />
+      </Profiler>,
+    );
+
+    expect(frames).toHaveLength(1);
+    onRender.mockClear();
+
+    act(() => frames.shift()?.(1000));
+
+    expect(onRender).toHaveBeenCalledTimes(1);
+    expect(frames).toHaveLength(1);
+  });
+});
 
 class MockIntersectionObserver {
   static instances: MockIntersectionObserver[] = [];
@@ -21,7 +56,7 @@ class MockIntersectionObserver {
   }
 }
 
-describe('Stats', () => {
+describe('Stats — intersection observer (issue #1518)', () => {
   const requestFrame = vi.fn<(callback: FrameRequestCallback) => number>();
   const cancelFrame = vi.fn();
 
@@ -62,14 +97,12 @@ describe('Stats', () => {
     expect(requestFrame).toHaveBeenCalledTimes(2);
   });
 
-  it('disconnects all observers when unmounting before any intersection', () => {
+  it('disconnects the observer when unmounting before any intersection', () => {
     const { unmount } = render(<Stats />);
     const observers = MockIntersectionObserver.instances;
-    expect(observers).toHaveLength(4);
+    expect(observers).toHaveLength(1);
     unmount();
-    for (const observer of observers) {
-      expect(observer.disconnect).toHaveBeenCalledTimes(1);
-    }
+    expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
     expect(requestFrame).not.toHaveBeenCalled();
   });
 });

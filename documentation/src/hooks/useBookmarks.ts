@@ -1,23 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { safeLocalStorage } from '../utils/safeLocalStorage';
 
 const K = 'bookmarks';
 
 const read = (): string[] => {
   try {
-    return JSON.parse(localStorage.getItem(K) || '[]');
+    return JSON.parse(safeLocalStorage.getItem(K) || '[]');
   } catch {
     return [];
   }
 };
 
-/** Best-effort persist — ignores write failures (e.g. quota exceeded) so the
- * in-memory bookmark state stays usable even when storage isn't. */
+/** Best-effort persist — `safeLocalStorage.setItem` reports failure instead of
+ * throwing, and the caller already has the optimistic state, so the bookmark
+ * list stays usable even when storage isn't. */
 const write = (next: string[]): void => {
-  try {
-    localStorage.setItem(K, JSON.stringify(next));
-  } catch {
-    // Swallow storage errors — the caller already has the optimistic state.
-  }
+  safeLocalStorage.setItem(K, JSON.stringify(next));
 };
 
 export function useBookmarks() {
@@ -26,6 +24,8 @@ export function useBookmarks() {
   useEffect(() => {
     setBookmarks(read());
   }, []);
+
+  const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
   const toggleBookmark = (path: string) =>
     setBookmarks((prev) => {
@@ -49,7 +49,7 @@ export function useBookmarks() {
 
   return {
     bookmarks,
-    isBookmarked: (path: string) => bookmarks.includes(path),
+    isBookmarked: (path: string) => bookmarkSet.has(path),
     toggleBookmark,
     removeBookmark,
     clearBookmarks,
