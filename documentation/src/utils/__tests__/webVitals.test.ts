@@ -143,4 +143,29 @@ describe('webVitals', () => {
     expect(payload.delta).toBe(57);
     expect(payload.rating).toBe('needs-improvement');
   });
+
+  it('sends each metric ID only once', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    await loadAndRegister(ENDPOINT);
+
+    callbacks.LCP(metric({ id: 'metric-1' }));
+    callbacks.LCP(metric({ id: 'metric-1' }));
+    callbacks.LCP(metric({ id: 'metric-2' }));
+
+    expect(sendBeacon).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not mark an ID as sent when consent is missing or Beacon rejects it', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    sendBeacon.mockReturnValue(false);
+    hasConsent.mockReturnValue(false);
+    await loadAndRegister(ENDPOINT);
+
+    callbacks.LCP(metric({ id: 'metric-1' }));
+    hasConsent.mockReturnValue(true);
+    callbacks.LCP(metric({ id: 'metric-1' }));
+    callbacks.LCP(metric({ id: 'metric-1' }));
+
+    expect(sendBeacon).toHaveBeenCalledTimes(2);
+  });
 });
