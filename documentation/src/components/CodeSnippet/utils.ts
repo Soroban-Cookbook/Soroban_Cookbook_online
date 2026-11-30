@@ -50,7 +50,7 @@ export function formatFilename(name: string, language: string = 'rust'): string 
   // Convert to kebab-case: remove non-alphanumeric, convert camelCase to kebab-case
   const kebabName = name
     .replace(/([a-z])([A-Z])/g, '$1-$2') // Insert hyphen before uppercase letters
-    .replace(/[^a-z0-9-]/gi, '') // Remove non-alphanumeric except hyphens
+    .replace(/[^a-z0-9-]/gi, '-') // Replace invalid characters with hyphens
     .replace(/-+/g, '-') // Replace multiple hyphens with single
     .toLowerCase();
 
@@ -106,7 +106,6 @@ export function downloadFile(content: string, filename: string): void {
     // Clean up the object URL
     URL.revokeObjectURL(url);
   } catch (error) {
-    console.error('Failed to download file:', error);
     throw new Error(`Failed to download file: ${filename}`, { cause: error });
   }
 }
@@ -132,8 +131,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
       document.body.removeChild(textarea);
       return success;
     }
-  } catch (error) {
-    console.error('Failed to copy to clipboard:', error);
+  } catch {
     return false;
   }
 }

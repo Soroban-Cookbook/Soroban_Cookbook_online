@@ -28,19 +28,19 @@ UAT should involve at least one participant from each profile:
 
 ### S-02 — Getting Started (Linux)
 **Goal:** A newcomer can complete the Linux setup guide without external help.  
-**Steps:** Follow `docs/getting-started` on a fresh Linux environment.  
-**Pass criteria:** `soroban --version` returns a version string with no errors.
+**Steps:** Follow `docs/getting-started/setup-linux` on a fresh Linux environment.  
+**Pass criteria:** `stellar --version` returns a version string with no errors.
 
 ---
 
 ### S-03 — Getting Started (Windows)
 **Goal:** Same as S-02 on a Windows machine.  
-**Pass criteria:** `soroban --version` returns a version string with no errors.
+**Pass criteria:** `stellar --version` returns a version string with no errors.
 
 ---
 
 ### S-04 — CLI install
-**Goal:** User installs Soroban CLI following the guide.  
+**Goal:** User installs Stellar CLI following the guide.  
 **Pass criteria:** CLI installs and responds to `--help` and `--version` flags.
 
 ---
@@ -141,7 +141,7 @@ UAT should involve at least one participant from each profile:
 ### S-19 — PR template
 **Goal:** The PR template populates correctly on GitHub.  
 **Steps:** Open a new PR on GitHub against the main branch.  
-**Pass criteria:** All sections of `pull_request_template.md` appear in the PR body.
+**Pass criteria:** All sections of `PULL_REQUEST_TEMPLATE.md` appear in the PR body.
 
 ---
 

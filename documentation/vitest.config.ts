@@ -10,12 +10,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     css: true,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    exclude: [
-      ...configDefaults.exclude,
-      'e2e/**',
-      '**/sanitizeUrl.test.ts',
-      'src/utils/__tests__/**',
-    ],
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary', 'json'],
@@ -29,6 +24,15 @@ export default defineConfig({
         'src/theme/**',
       ],
       thresholds: {
+        // Global floor — 40% for the 2026 Q4 release cycle (issue #1532).
+        // See `docs/contributing.md` for the quarterly coverage roadmap.
+        // These values should only move upward as tests are added.
+        lines: 40,
+        statements: 40,
+        functions: 40,
+        branches: 40,
+
+        // Per-file high-water marks for well-tested modules.
         'src/components/SearchFilters/SearchFilters.tsx': {
           lines: 90,
           statements: 90,
@@ -70,6 +74,14 @@ export default defineConfig({
         './src/__mocks__/docusaurus-plugin-content-docs-client.ts',
       ),
       '@theme/Layout': path.resolve(__dirname, './src/__mocks__/@theme/Layout.tsx'),
+      '@theme-original/SearchBar': path.resolve(
+        __dirname,
+        './src/__mocks__/@theme-original/SearchBar.tsx',
+      ),
+      '@theme-original/SearchPage': path.resolve(
+        __dirname,
+        './src/__mocks__/@theme-original/SearchPage.tsx',
+      ),
     },
   },
 });

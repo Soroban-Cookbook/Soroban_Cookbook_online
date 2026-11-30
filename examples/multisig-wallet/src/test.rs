@@ -1,11 +1,15 @@
+// SPDX-License-Identifier: MIT
+
 #![cfg(test)]
 
 use soroban_sdk::{
-    contract, contractimpl, contracttype, testutils::Address as _,
-    token::TokenClient, Address, Env, Vec,
+    contract, contractimpl, contracttype,
+    testutils::{Address as _, MockAuth, MockAuthInvoke},
+    token::{StellarAssetClient, TokenClient},
+    Address, Env, IntoVal, Vec,
 };
 
-use crate::{MultisigWallet, MultisigWalletClient, WalletError, TransferProposal};
+use crate::{MultisigWallet, MultisigWalletClient, TransferProposal, WalletError};
 
 #[contracttype]
 #[derive(Clone)]
@@ -34,7 +38,9 @@ impl TestToken {
         }
         let to_key = TestTokenDataKey::Balance(to.clone());
         let to_bal: i128 = env.storage().persistent().get(&to_key).unwrap_or(0);
-        env.storage().persistent().set(&from_key, &(from_bal - amount));
+        env.storage()
+            .persistent()
+            .set(&from_key, &(from_bal - amount));
         env.storage().persistent().set(&to_key, &(to_bal + amount));
         from_bal - amount
     }
@@ -61,8 +67,15 @@ fn setup_2of3() -> Fixture {
     let env = Env::default();
     env.mock_all_auths();
 
-    let token_id = env.register(TestToken, ());
-    let token = TokenClient::new(&env, &token_id);
+    // The wallet drives its token through the standard Soroban token interface
+    // (`TokenClient`), so use a real Stellar asset contract rather than a
+    // hand-rolled mock.
+    let admin = Address::generate(&env);
+    let token_addr = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+    let token = TokenClient::new(&env, &token_addr);
+    let sac = StellarAssetClient::new(&env, &token_addr);
 
     let wallet_id = env.register(MultisigWallet, ());
     let wallet = MultisigWalletClient::new(&env, &wallet_id);
@@ -72,16 +85,12 @@ fn setup_2of3() -> Fixture {
     let charlie = Address::generate(&env);
     let recipient = Address::generate(&env);
 
-    let signers = Vec::from_array(&env, [
-        alice.clone(),
-        bob.clone(),
-        charlie.clone(),
-    ]);
+    let signers = Vec::from_array(&env, [alice.clone(), bob.clone(), charlie.clone()]);
     wallet.initialize(&signers, &2u32);
 
-    TestTokenClient::new(&env, &token_id).mint(&alice, &10_000);
-    TestTokenClient::new(&env, &token_id).mint(&bob, &10_000);
-    TestTokenClient::new(&env, &token_id).mint(&charlie, &10_000);
+    sac.mint(&alice, &10_000);
+    sac.mint(&bob, &10_000);
+    sac.mint(&charlie, &10_000);
 
     Fixture {
         _env: env,
@@ -98,22 +107,48 @@ fn setup_2of3() -> Fixture {
 #[test]
 fn test_initialize() {
     let env = Env::default();
-    env.mock_all_auths();
 
     let contract_id = env.register(MultisigWallet, ());
     let client = MultisigWalletClient::new(&env, &contract_id);
 
     let signer1 = Address::generate(&env);
     let signer2 = Address::generate(&env);
-    let signers = Vec::from_array(&env, [signer1, signer2]);
+    let signers = Vec::from_array(&env, [signer1.clone(), signer2]);
+    env.mock_auths(&[MockAuth {
+        address: &signer1,
+        invoke: &MockAuthInvoke {
+            contract: &contract_id,
+            fn_name: "initialize",
+            args: (signers.clone(), 1u32).into_val(&env),
+            sub_invokes: &[],
+        },
+    }]);
 
     client.initialize(&signers, &1u32);
 
     assert_eq!(client.get_threshold(), Some(1));
     assert_eq!(client.get_proposal_count(), 0);
 
-    let result = client.try_initialize(&signers, &1u32);
+    let replacement_signer = Address::generate(&env);
+    let replacement_signers = Vec::from_array(&env, [replacement_signer]);
+    let result = client.try_initialize(&replacement_signers, &2u32);
     assert_eq!(result, Err(Ok(WalletError::AlreadyInitialized)));
+    assert_eq!(client.get_signers(), Some(signers));
+    assert_eq!(client.get_threshold(), Some(1));
+}
+
+#[test]
+fn test_initialize_requires_first_signer_auth() {
+    let env = Env::default();
+    let contract_id = env.register(MultisigWallet, ());
+    let client = MultisigWalletClient::new(&env, &contract_id);
+
+    let signer = Address::generate(&env);
+    let signers = Vec::from_array(&env, [signer]);
+
+    assert!(client.try_initialize(&signers, &1u32).is_err());
+    assert_eq!(client.get_signers(), None);
+    assert_eq!(client.get_threshold(), None);
 }
 
 #[test]
@@ -184,12 +219,9 @@ fn test_unauthorized_submit() {
 
     f.wallet.deposit(&f.alice, &f.token.address, &5_000);
 
-    let result = f.wallet.try_submit_transfer(
-        &outsider,
-        &f.token.address,
-        &f.recipient,
-        &1_000,
-    );
+    let result = f
+        .wallet
+        .try_submit_transfer(&outsider, &f.token.address, &f.recipient, &1_000);
     assert_eq!(result, Err(Ok(WalletError::NotAuthorized)));
 }
 

@@ -8,9 +8,14 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ./documentation
@@ -36,7 +41,6 @@ jobs:
         if: >
           github.event.action != 'closed' &&
           github.event.pull_request.head.repo.full_name == github.repository
-        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: rossjrw/pr-preview-action@v1
         with:
           source-dir: ./documentation/build
@@ -56,10 +60,7 @@ jobs:
         with:
           source-dir: ./documentation/build
           action: remove
-        if: github.event.pull_request.head.repo.full_name != github.repository
-        run: |
-          echo "Build succeeded."
-          echo "Skipping gh-pages preview deploy for fork PR (GITHUB_TOKEN cannot push to upstream)."
+
       - name: Verify build (fork PRs)
         if: github.event.pull_request.head.repo.full_name != github.repository
         run: |

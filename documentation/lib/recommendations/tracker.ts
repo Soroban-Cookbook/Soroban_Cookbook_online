@@ -1,3 +1,5 @@
+import { safeLocalStorage } from '../../src/utils/safeLocalStorage';
+
 export interface UserPreferences {
   categoryPreferences: Record<string, number>;
   tagPreferences: Record<string, number>;
@@ -21,13 +23,29 @@ const DEFAULT_HISTORY: UserHistory = {
   },
 };
 
+/**
+ * Fresh empty history. Never return `DEFAULT_HISTORY` itself: callers may
+ * mutate the result, and sharing the constant would leak state between
+ * callers (and between tests).
+ */
+function freshEmptyHistory(): UserHistory {
+  return {
+    visitedDocs: [],
+    preferences: {
+      categoryPreferences: {},
+      tagPreferences: {},
+      difficultyPreferences: {},
+    },
+  };
+}
+
 export function getHistory(): UserHistory {
   if (typeof window === 'undefined') {
     return DEFAULT_HISTORY;
   }
+  const raw = safeLocalStorage.getItem(STORAGE_KEY);
+  if (!raw) return freshEmptyHistory();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_HISTORY;
     const parsed = JSON.parse(raw);
     return {
       visitedDocs: Array.isArray(parsed.visitedDocs) ? parsed.visitedDocs : [],
@@ -38,18 +56,16 @@ export function getHistory(): UserHistory {
       },
     };
   } catch (e) {
-    console.error('Failed to parse recommendation history from localStorage', e);
-    return DEFAULT_HISTORY;
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('Failed to parse recommendation history from localStorage', e);
+    }
+    return freshEmptyHistory();
   }
 }
 
 export function saveHistory(history: UserHistory): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-  } catch (e) {
-    console.error('Failed to save recommendation history to localStorage', e);
-  }
+  safeLocalStorage.setItem(STORAGE_KEY, JSON.stringify(history));
 }
 
 export function trackDocVisit(
@@ -92,9 +108,5 @@ export function trackDocVisit(
 
 export function clearHistory(): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch (e) {
-    console.error('Failed to clear recommendation history from localStorage', e);
-  }
+  safeLocalStorage.removeItem(STORAGE_KEY);
 }
