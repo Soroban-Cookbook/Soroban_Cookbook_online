@@ -16,10 +16,12 @@
  */
 
 import type { Metric } from 'web-vitals';
+import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
 import { hasConsent } from './analyticsConsent';
 
 /** POST target for beacon payloads. Falls through to console-only when blank. */
 const ANALYTICS_ENDPOINT = (typeof process !== 'undefined' && process.env.ANALYTICS_ENDPOINT) || '';
+const sentMetricIds = new Set<string>();
 
 /** Shape of the payload we send to the analytics endpoint. */
 interface VitalPayload {
@@ -59,8 +61,14 @@ function sendToAnalytics(metric: Metric): void {
 
   // Send to custom analytics endpoint via Beacon API (non-blocking).
   if (ANALYTICS_ENDPOINT && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+    if (sentMetricIds.has(metric.id)) {
+      return;
+    }
+
     const body = JSON.stringify(payload);
-    navigator.sendBeacon(ANALYTICS_ENDPOINT, new Blob([body], { type: 'application/json' }));
+    if (navigator.sendBeacon(ANALYTICS_ENDPOINT, new Blob([body], { type: 'application/json' }))) {
+      sentMetricIds.add(metric.id);
+    }
   }
 }
 
@@ -70,10 +78,8 @@ function sendToAnalytics(metric: Metric): void {
  * clientModule). Safe to call multiple times — subsequent calls are no-ops
  * because the `web-vitals` library deduplicates observers internally.
  */
-export async function reportWebVitals(): Promise<void> {
-  if (typeof window === 'undefined') return; // SSR guard
-
-  const { onCLS, onFCP, onINP, onLCP, onTTFB } = await import('web-vitals');
+export function reportWebVitals(): void {
+  if (typeof window === 'undefined') return;
 
   onCLS(sendToAnalytics);
   onFCP(sendToAnalytics);
