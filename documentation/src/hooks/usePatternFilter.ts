@@ -117,7 +117,7 @@ export function usePatternFilter(
         // Difficulty
         if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
 
-        // Tags �?" Pattern.tag is a single string like '#storage'.
+        // Tags — Pattern.tag is a single string like '#storage'.
         // We strip the '#' and check against each active tag filter.
         if (tags.length > 0) {
           const patternTag = p.tag.replace(/^#/, '').toLowerCase();
