@@ -20,11 +20,13 @@ export default function Stats() {
   const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let hasTriggered = false;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
+      (entries) => {
+        if (!hasTriggered && entries.some((entry) => entry.isIntersecting)) {
+          hasTriggered = true;
           observer.disconnect();
+          setIsVisible(true);
         }
       },
       { threshold: 0.3 },
