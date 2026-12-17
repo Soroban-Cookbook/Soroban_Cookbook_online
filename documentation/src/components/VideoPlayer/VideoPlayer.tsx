@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import clsx from 'clsx';
 import styles from './VideoPlayer.module.css';
 import { VideoPlayerProps } from './types';
-import { parseVideoUrl } from './utils';
+import { isAllowedEmbedUrl, parseVideoUrl } from './utils';
 
 /**
  * VideoPlayer Component
@@ -45,7 +45,7 @@ export default function VideoPlayer({
     return styles.ratio16x9; // Default fallback
   };
 
-  if (!videoMetadata) {
+  if (!videoMetadata || !isAllowedEmbedUrl(videoMetadata.embedUrl)) {
     return (
       <div className={clsx(styles.container, className)} style={{ width }}>
         <div className={clsx(styles.wrapper, getAspectRatioClass(aspectRatio))}>
