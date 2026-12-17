@@ -2,6 +2,24 @@ import React from 'react';
 import Layout from '@theme/Layout';
 import { useBookmarks } from '../hooks/useBookmarks';
 
+/** Turns `/docs/patterns/authorization` into `Docs › Patterns › Authorization`. */
+export function formatBookmarkLabel(path: string): string {
+  const segments = path
+    .split(/[?#]/)[0]
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => {
+      let text = seg;
+      try {
+        text = decodeURIComponent(seg);
+      } catch {
+        // keep raw segment
+      }
+      return text.replace(/\.(html|md|mdx)$/, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    });
+  return segments.length ? segments.join(' › ') : 'Home';
+}
+
 /**
  * Bookmarks page — lists the pages the visitor has bookmarked via the
  * floating BookmarkButton. State lives in localStorage (see useBookmarks),
@@ -25,7 +43,7 @@ export default function BookmarksPage() {
             <ul>
               {bookmarks.map((path) => (
                 <li key={path}>
-                  <a href={path}>{path}</a>{' '}
+                  <a href={path}>{formatBookmarkLabel(path)}</a>{' '}
                   <button type="button" onClick={() => removeBookmark(path)}>
                     Remove
                   </button>
