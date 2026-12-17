@@ -59,9 +59,6 @@ Enforce the full CoC. Channel-specific examples:
 - Sustained spam, brigading, or derailing support threads
 - Impersonating maintainers, Stellar, or other projects
 
-Security reports belong in **GitHub Security Advisories**, not public issues or
-Discord.
-
 ---
 
 ## Reporting
