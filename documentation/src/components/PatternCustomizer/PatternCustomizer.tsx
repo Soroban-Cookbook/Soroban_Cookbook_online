@@ -25,7 +25,6 @@ import { usePatternCustomizer } from './usePatternCustomizer';
  *     }
  *   ]}
  *   codeTemplate={`String::from_str(&env, "{{greeting}}, Soroban!")`}
- *   language="rust"
  * />
  * ```
  */
@@ -34,7 +33,6 @@ export default function PatternCustomizer({
   description,
   fields,
   codeTemplate,
-  language: _language = 'rust',
   onCodeChange,
   className,
 }: PatternCustomizerProps) {

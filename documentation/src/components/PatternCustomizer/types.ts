@@ -33,8 +33,6 @@ export interface PatternCustomizerProps {
   fields: CustomizerField[];
   /** Initial code template with {{variable}} placeholders */
   codeTemplate: string;
-  /** Programming language for syntax highlighting */
-  language?: string;
   /** Callback when code updates */
   onCodeChange?: (code: string) => void;
   /** CSS class name */
