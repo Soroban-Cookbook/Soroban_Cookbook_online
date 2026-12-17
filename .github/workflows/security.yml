@@ -10,7 +10,7 @@ on:
       - '**/Cargo.lock'
       - '.github/workflows/security.yml'
       - 'docs/security/**'
-      - 'SECURITY.md'
+      - 'docs/security-headers.md'
   schedule:
     - cron: '0 3 * * 1'
 
