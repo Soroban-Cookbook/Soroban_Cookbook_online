@@ -443,7 +443,7 @@ The documentation site is protected by a strict Content-Security-Policy that pre
 - `frame-ancestors 'none'`: Prevents clickjacking
 - Other headers: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`
 
-See [SECURITY.md](./SECURITY.md) for detailed CSP documentation and testing instructions.
+See [docs/security-headers.md](./docs/security-headers.md) for detailed CSP documentation and testing instructions.
 
 ### Workflow Security
 
