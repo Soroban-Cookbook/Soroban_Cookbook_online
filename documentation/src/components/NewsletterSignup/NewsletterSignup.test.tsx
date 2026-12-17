@@ -7,12 +7,6 @@ import {
   __resetMockDocusaurusContext,
 } from '../../test-mocks/useDocusaurusContext';
 
-vi.mock('../../utils/csrf', () => ({
-  getOrCreateCSRFToken: () => 'test-csrf-token',
-  clearCSRFToken: vi.fn(),
-  updateCSRFTokenFromResponse: vi.fn(),
-}));
-
 import NewsletterSignup from './NewsletterSignup';
 
 describe('NewsletterSignup', () => {
@@ -191,6 +185,21 @@ describe('NewsletterSignup error states (#348)', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/something went wrong/i);
+  });
+
+  it('does not send or store a client-generated CSRF token (#1479)', async () => {
+    render(<NewsletterSignup />);
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'tester@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /subscribe/i }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const [, init] = vi.mocked(fetch).mock.calls[0];
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(init?.body).toBe(JSON.stringify({ email: 'tester@example.com' }));
+    expect(sessionStorage.getItem('soroban-csrf-token')).toBeNull();
   });
 
   it('shows success status when the endpoint accepts the subscription', async () => {
