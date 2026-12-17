@@ -311,10 +311,7 @@ function checkRegistryOutput(registry) {
     if (actual !== expected) {
       console.error(`contentRegistry.json is stale at ${outputPath}`);
 
-      const { added, removed, changed } = diffRegistries(
-        JSON.parse(expected),
-        JSON.parse(actual),
-      );
+      const { added, removed, changed } = diffRegistries(JSON.parse(expected), JSON.parse(actual));
       if (added.length > 0) {
         console.error(`  Missing entries (new docs not yet registered): ${added.join(', ')}`);
       }
@@ -322,7 +319,9 @@ function checkRegistryOutput(registry) {
         console.error(`  Stale entries (registered docs no longer present): ${removed.join(', ')}`);
       }
       if (changed.length > 0) {
-        console.error(`  Out-of-date entries (doc content/frontmatter changed): ${changed.join(', ')}`);
+        console.error(
+          `  Out-of-date entries (doc content/frontmatter changed): ${changed.join(', ')}`,
+        );
       }
 
       console.error(FIX_INSTRUCTION);

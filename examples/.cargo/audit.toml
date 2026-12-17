@@ -1,0 +1,20 @@
+[advisories]
+# These all arrive through soroban-sdk and its soroban-env-host dependency
+# (heapless, paste, curve25519-dalek, crypto-bigint) or through build tooling
+# (chrono). The examples are teaching code and are not deployed with funds.
+# Remove an entry once a soroban-sdk release no longer pulls the crate in.
+ignore = [
+    "RUSTSEC-2024-0436", # paste unmaintained
+    "RUSTSEC-2026-0543", # chrono unmaintained
+    "RUSTSEC-2026-0387", # crypto-bigint timing
+    "RUSTSEC-2026-0620", # curve25519-dalek AVX-512
+    "RUSTSEC-2026-0574", # heapless
+    "RUSTSEC-2026-0575",
+    "RUSTSEC-2026-0576",
+    "RUSTSEC-2026-0577",
+    "RUSTSEC-2026-0578",
+    "RUSTSEC-2026-0579",
+    "RUSTSEC-2026-0580",
+    "RUSTSEC-2026-0581",
+    "RUSTSEC-2026-0582",
+]

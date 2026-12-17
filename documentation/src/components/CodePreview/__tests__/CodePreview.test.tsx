@@ -47,9 +47,7 @@ describe('CodePreview', () => {
 
   describe('basic rendering', () => {
     it('renders with default props (Rust language)', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} language="rust" />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} language="rust" />);
       expect(container.querySelector('.wrapper')).toBeInTheDocument();
       expect(screen.getByText('rust')).toBeInTheDocument();
       expect(container).toMatchSnapshot();
@@ -57,22 +55,20 @@ describe('CodePreview', () => {
 
     it('renders TypeScript code with line numbers', () => {
       const { container } = render(
-        <CodePreview code={TYPESCRIPT_CODE} language="typescript" showLineNumbers={true} />
+        <CodePreview code={TYPESCRIPT_CODE} language="typescript" showLineNumbers={true} />,
       );
       expect(container).toMatchSnapshot();
     });
 
     it('renders JavaScript code without line numbers', () => {
       const { container } = render(
-        <CodePreview code={JAVASCRIPT_CODE} language="javascript" showLineNumbers={false} />
+        <CodePreview code={JAVASCRIPT_CODE} language="javascript" showLineNumbers={false} />,
       );
       expect(container).toMatchSnapshot();
     });
 
     it('renders with no line numbers by default when false', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} showLineNumbers={false} />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} showLineNumbers={false} />);
       const gutters = container.querySelectorAll('.gutter');
       expect(gutters.length).toBe(0);
       expect(container).toMatchSnapshot();
@@ -81,24 +77,20 @@ describe('CodePreview', () => {
 
   describe('title and fileName', () => {
     it('displays title when provided', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} title="lib.rs" />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} title="lib.rs" />);
       expect(screen.getByText('lib.rs')).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
 
     it('displays fileName when provided', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} fileName="contract.rs" />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} fileName="contract.rs" />);
       expect(screen.getByText('contract.rs')).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
 
     it('prefers title over fileName', () => {
       const { container } = render(
-        <CodePreview code={RUST_CODE} title="lib.rs" fileName="main.rs" />
+        <CodePreview code={RUST_CODE} title="lib.rs" fileName="main.rs" />,
       );
       expect(screen.getByText('lib.rs')).toBeInTheDocument();
       expect(screen.queryByText('main.rs')).not.toBeInTheDocument();
@@ -106,9 +98,7 @@ describe('CodePreview', () => {
     });
 
     it('defaults to language when neither title nor fileName provided', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} language="rust" />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} language="rust" />);
       const headerTitle = screen.getAllByText('rust')[0]; // First occurrence is in the header
       expect(headerTitle).toBeInTheDocument();
       expect(container).toMatchSnapshot();
@@ -166,7 +156,7 @@ describe('CodePreview', () => {
       const copyButton = screen.getByRole('button');
       expect(copyButton).toHaveAttribute('aria-label');
       expect(['Copy code to clipboard', 'Copied to clipboard']).toContain(
-        copyButton.getAttribute('aria-label')
+        copyButton.getAttribute('aria-label'),
       );
     });
   });
@@ -178,18 +168,14 @@ describe('CodePreview', () => {
       .join('\n');
 
     it('does not show expand button when collapseAt is 0', () => {
-      const { container } = render(
-        <CodePreview code={longCode} collapseAt={0} />
-      );
+      const { container } = render(<CodePreview code={longCode} collapseAt={0} />);
       const expandButton = screen.queryByRole('button', { name: /Expand/ });
       expect(expandButton).not.toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
 
     it('shows expand button when lines exceed collapseAt', () => {
-      const { container } = render(
-        <CodePreview code={longCode} collapseAt={10} />
-      );
+      const { container } = render(<CodePreview code={longCode} collapseAt={10} />);
       const expandButton = screen.getByRole('button', { name: /Expand/ });
       expect(expandButton).toBeInTheDocument();
       expect(expandButton).toHaveTextContent('Expand (20 more lines)');
@@ -198,9 +184,7 @@ describe('CodePreview', () => {
 
     it('expands code when expand button is clicked', async () => {
       const user = userEvent.setup();
-      const { container } = render(
-        <CodePreview code={longCode} collapseAt={10} />
-      );
+      const { container } = render(<CodePreview code={longCode} collapseAt={10} />);
       const expandButton = screen.getByRole('button', { name: /Expand/ });
 
       await user.click(expandButton);
@@ -211,9 +195,7 @@ describe('CodePreview', () => {
 
     it('collapses code when collapse button is clicked', async () => {
       const user = userEvent.setup();
-      const { container } = render(
-        <CodePreview code={longCode} collapseAt={10} />
-      );
+      const { container } = render(<CodePreview code={longCode} collapseAt={10} />);
       const expandButton = screen.getByRole('button', { name: /Expand/ });
 
       await user.click(expandButton);
@@ -226,9 +208,7 @@ describe('CodePreview', () => {
 
     it('does not collapse single lines', () => {
       const singleLine = 'const x = 1;';
-      const { container } = render(
-        <CodePreview code={singleLine} collapseAt={10} />
-      );
+      const { container } = render(<CodePreview code={singleLine} collapseAt={10} />);
       const expandButton = screen.queryByRole('button', { name: /Expand/ });
       expect(expandButton).not.toBeInTheDocument();
       expect(container).toMatchSnapshot();
@@ -237,30 +217,22 @@ describe('CodePreview', () => {
 
   describe('language highlighting', () => {
     it('renders rust code with syntax highlighting', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} language="rust" />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} language="rust" />);
       expect(container).toMatchSnapshot();
     });
 
     it('renders typescript code with syntax highlighting', () => {
-      const { container } = render(
-        <CodePreview code={TYPESCRIPT_CODE} language="typescript" />
-      );
+      const { container } = render(<CodePreview code={TYPESCRIPT_CODE} language="typescript" />);
       expect(container).toMatchSnapshot();
     });
 
     it('renders javascript code with syntax highlighting', () => {
-      const { container } = render(
-        <CodePreview code={JAVASCRIPT_CODE} language="javascript" />
-      );
+      const { container } = render(<CodePreview code={JAVASCRIPT_CODE} language="javascript" />);
       expect(container).toMatchSnapshot();
     });
 
     it('applies custom className', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} className="custom-preview" />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} className="custom-preview" />);
       expect(container.querySelector('.custom-preview')).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
@@ -269,9 +241,7 @@ describe('CodePreview', () => {
   describe('edge cases', () => {
     it('handles code with trailing newlines', () => {
       const codeWithNewlines = `pub fn test() {}\n\n\n`;
-      const { container } = render(
-        <CodePreview code={codeWithNewlines} />
-      );
+      const { container } = render(<CodePreview code={codeWithNewlines} />);
       expect(container).toMatchSnapshot();
     });
 
@@ -282,16 +252,12 @@ describe('CodePreview', () => {
 
     it('handles code with special characters', () => {
       const specialCode = 'const obj = { "key": "value" }; // Comment with émojis 🎉';
-      const { container } = render(
-        <CodePreview code={specialCode} language="javascript" />
-      );
+      const { container } = render(<CodePreview code={specialCode} language="javascript" />);
       expect(container).toMatchSnapshot();
     });
 
     it('renders with multiple line numbers', () => {
-      const { container } = render(
-        <CodePreview code={RUST_CODE} showLineNumbers={true} />
-      );
+      const { container } = render(<CodePreview code={RUST_CODE} showLineNumbers={true} />);
       const lineNumbers = container.querySelectorAll('.gutter');
       expect(lineNumbers.length).toBeGreaterThan(1);
       expect(container).toMatchSnapshot();
@@ -301,12 +267,7 @@ describe('CodePreview', () => {
   describe('full component snapshots', () => {
     it('matches snapshot: complete Rust example with title and line numbers', () => {
       const { container } = render(
-        <CodePreview
-          code={RUST_CODE}
-          language="rust"
-          title="lib.rs"
-          showLineNumbers={true}
-        />
+        <CodePreview code={RUST_CODE} language="rust" title="lib.rs" showLineNumbers={true} />,
       );
       expect(container).toMatchSnapshot('rust-complete');
     });
@@ -319,18 +280,14 @@ describe('CodePreview', () => {
           language="typescript"
           fileName="types.ts"
           collapseAt={5}
-        />
+        />,
       );
       expect(container).toMatchSnapshot('typescript-collapse');
     });
 
     it('matches snapshot: JavaScript minimal (no line numbers, no collapse)', () => {
       const { container } = render(
-        <CodePreview
-          code={JAVASCRIPT_CODE}
-          language="javascript"
-          showLineNumbers={false}
-        />
+        <CodePreview code={JAVASCRIPT_CODE} language="javascript" showLineNumbers={false} />,
       );
       expect(container).toMatchSnapshot('javascript-minimal');
     });
