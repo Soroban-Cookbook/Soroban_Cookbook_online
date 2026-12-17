@@ -58,3 +58,41 @@ describe('useBookmarks — localStorage write failure', () => {
     expect(setItemSpy).toHaveBeenCalled();
   });
 });
+
+describe('useBookmarks — write failures on every mutation (issue #1475)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('removeBookmark and clearBookmarks do not throw when setItem throws', () => {
+    localStorage.setItem('bookmarks', JSON.stringify(['/docs/one', '/docs/two']));
+    const { result } = renderHook(() => useBookmarks());
+    expect(result.current.bookmarks).toEqual(['/docs/one', '/docs/two']);
+
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+
+    expect(() => act(() => result.current.removeBookmark('/docs/one'))).not.toThrow();
+    expect(result.current.bookmarks).toEqual(['/docs/two']);
+
+    expect(() => act(() => result.current.clearBookmarks())).not.toThrow();
+    expect(result.current.bookmarks).toEqual([]);
+  });
+
+  it('falls back to an empty list when reading storage throws', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('SecurityError');
+    });
+
+    const { result } = renderHook(() => useBookmarks());
+
+    expect(result.current.bookmarks).toEqual([]);
+  });
+});
+
