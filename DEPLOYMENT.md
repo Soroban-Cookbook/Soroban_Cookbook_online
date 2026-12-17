@@ -510,7 +510,7 @@ Webhooks are optional. If neither secret is set, the notify job logs a setup hin
 
 #### Slack (`SLACK_WEBHOOK_URL`)
 
-Uses the same Incoming Webhook as the [Alert System](#alert-system) below. If you already configured `SLACK_WEBHOOK_URL` for `alerts.yml`, deploy status notifications reuse it automatically.
+Create a Slack or Discord Incoming Webhook and store it as the `SLACK_WEBHOOK_URL` or `DISCORD_WEBHOOK_URL` repository secret.
 
 #### Discord (`DISCORD_WEBHOOK_URL`)
 
