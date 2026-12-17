@@ -204,7 +204,7 @@ Work is tracked by priority area:
 | P1       | Hooks                | 2026 Q4        | In progress |
 | P2       | Uncovered components | 2027 Q1        | Planned     |
 
-- **Security utilities:** `sanitizeUrl`, `csrf`, and `cookieConsent`.
+- **Security utilities:** `sanitizeUrl` and `cookieConsent`.
 - **Hooks:** `useBookmarks`, `usePatternFilter`, `useScrollSpy`, and the remaining hooks.
 - **Uncovered components:** `BookmarkButton`, `KeyboardShortcuts`, and similar components.
 
