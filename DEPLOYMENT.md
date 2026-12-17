@@ -302,7 +302,7 @@ Deployment does not require any environment variables to succeed — the build f
 
 Because this is a fully static site, any value baked in via `customFields` ends up readable in the published JavaScript bundle — a visitor's browser has to receive it to use it. Storing them as GitHub Secrets controls **who can set or change the value** (write access to repo secrets) and **keeps it out of git history and pull request diffs**; it does not make the value secret from website visitors. Treat these as build-time configuration, not authentication credentials — never put real API keys, passwords, or signing keys into `customFields` or any other value that reaches the client bundle.
 
-This repo follows the same secrets-only pattern for actual credentials: `.github/workflows/alerts.yml` and `.github/workflows/deploy.yml` read `SLACK_WEBHOOK_URL` / `DISCORD_WEBHOOK_URL` exclusively via `${{ secrets.* }}` (see [Deploy Status Notifications](#deploy-status-notifications) and [Alert System](#alert-system) below) and never hardcode them. There are no `.env` files committed to this repository — `.gitignore` excludes `.env*` so local secrets never reach version control.
+This repo follows the same secrets-only pattern for actual credentials: `.github/workflows/deploy.yml` reads `SLACK_WEBHOOK_URL` / `DISCORD_WEBHOOK_URL` exclusively via `${{ secrets.* }}` (see [Deploy Status Notifications](#deploy-status-notifications) below) and never hardcode them. There are no `.env` files committed to this repository — `.gitignore` excludes `.env*` so local secrets never reach version control.
 
 ## Analytics
 
@@ -407,12 +407,6 @@ must stay in sync across all three places the policy is defined (see
 script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms
 ```
 
-## Logging
-
-CI/CD logs are archived and optionally forwarded to a central platform by
-`.github/workflows/log-aggregation.yml`. Retention policy, search recipes, and
-Datadog/CloudWatch setup live in **[LOGGING.md](./LOGGING.md)**.
-
 ## Press Kit
 
 Brand assets, boilerplate copy, fast facts, and screenshots for media and
@@ -516,7 +510,7 @@ Webhooks are optional. If neither secret is set, the notify job logs a setup hin
 
 #### Slack (`SLACK_WEBHOOK_URL`)
 
-Uses the same Incoming Webhook as the [Alert System](#alert-system) below. If you already configured `SLACK_WEBHOOK_URL` for `alerts.yml`, deploy status notifications reuse it automatically.
+Create a Slack or Discord Incoming Webhook and store it as the `SLACK_WEBHOOK_URL` or `DISCORD_WEBHOOK_URL` repository secret.
 
 #### Discord (`DISCORD_WEBHOOK_URL`)
 
@@ -530,67 +524,6 @@ Uses the same Incoming Webhook as the [Alert System](#alert-system) below. If yo
 
 1. Trigger a deploy (`push` to `main` or **Actions → CD - Deploy to GitHub Pages → Run workflow**).
 2. When the run finishes, confirm a success or failure message appears in Slack and/or Discord.
-
-## Alert System
-
-Alerting for CI/CD workflow conclusions and site uptime is handled by `.github/workflows/alerts.yml` (complements the in-workflow deploy notifications above). The workflow covers:
-
-| Trigger | Job | What fires |
-|---|---|---|
-| CI or CD workflow fails on `main` | `notify-failure` | Slack message with workflow name, branch, commit, actor, and run URL |
-| CI or CD workflow recovers on `main` | `notify-recovery` | Slack recovery message |
-| Schedule (every 30 min) | `uptime-check` | HTTP probe against the live site; Slack alert if non-2xx/3xx |
-| Manual `workflow_dispatch` with `test_alert=true` | `test-alert` | Sends a test Slack message to verify the integration |
-
-### Setup
-
-#### 1. Create a Slack Incoming Webhook
-
-1. Go to [api.slack.com/apps](https://api.slack.com/apps) → **Create New App** → **From scratch**.
-2. Name it `Soroban Cookbook Alerts`, pick your workspace.
-3. Under **Features** → **Incoming Webhooks**, toggle **Activate Incoming Webhooks** on.
-4. Click **Add New Webhook to Workspace**, select the target channel (e.g. `#soroban-alerts`), and click **Allow**.
-5. Copy the webhook URL (format: `https://hooks.slack.com/services/…`).
-
-#### 2. Add the secret to GitHub
-
-1. Go to **Settings → Secrets and variables → Actions**.
-2. Click **New repository secret**.
-3. Name: `SLACK_WEBHOOK_URL` — Value: the URL copied above.
-
-#### 3. (Optional) Override the monitored URL
-
-The uptime probe defaults to `https://soroban-cookbook.dev`. To change it without editing the workflow:
-
-1. Go to **Settings → Secrets and variables → Actions → Variables** tab.
-2. Add a variable named `SITE_URL` with the target URL as the value.
-
-#### 4. Verify the integration
-
-1. Go to **Actions** → **Alert System** → **Run workflow**.
-2. Set **test_alert** to `true` and click **Run workflow**.
-3. A test message should appear in your Slack channel within seconds.
-
-### On-Call Rotation
-
-This project is community-maintained. There is no formal PagerDuty rotation. The Slack channel configured above serves as the incident notification channel. Triage follows this process:
-
-1. **Slack alert fires** → anyone with repository access investigates the linked Actions run.
-2. **Build failure** → check the failed job logs; common causes are dependency updates or broken Rust examples.
-3. **Site downtime** → check GitHub Pages status at [githubstatus.com](https://www.githubstatus.com) first. If Pages is healthy, check the last deployment run.
-4. **Escalation** → open a GitHub issue tagged `incident` and post in [Stellar Discord](https://discord.gg/stellardev) `#soroban-dev`.
-
-If you want to set up a formal PagerDuty integration, replace the `slackapi/slack-github-action` steps with calls to the [PagerDuty Events API v2](https://developer.pagerduty.com/api-reference/YXBpOjI3NDgyNjU-pager-duty-v2-events-api) using a `PAGERDUTY_INTEGRATION_KEY` secret.
-
-### Alert Channels Reference
-
-| Channel | Purpose | Configured via |
-|---|---|---|
-| Slack `#soroban-alerts` | Deploy status, CI failures, recoveries, downtime | `SLACK_WEBHOOK_URL` secret |
-| Discord webhook channel | Deploy success / failure status | `DISCORD_WEBHOOK_URL` secret |
-| GitHub Actions email | Default GitHub notification for workflow failures | GitHub account notification settings |
-
----
 
 ## Future Improvements
 
