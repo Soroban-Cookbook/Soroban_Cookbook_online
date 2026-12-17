@@ -51,7 +51,7 @@ export default class AnalyticsErrorBoundary extends React.Component<
     // Try to import Sentry dynamically (matches the pattern in Root.tsx)
     try {
       const Sentry = await import('@sentry/react');
-      
+
       // Check if Sentry was initialized (has DSN configured)
       // The init() call in Root.tsx sets up Sentry only when SENTRY_DSN is present
       if (Sentry.getClient()) {

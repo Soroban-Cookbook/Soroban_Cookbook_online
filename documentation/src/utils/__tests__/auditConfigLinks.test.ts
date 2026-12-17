@@ -7,7 +7,11 @@
  *  - extractConfigLinks: extraction from config text, dedup, filtering
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { normalizeConfigLink, resolveDocFilePath, extractConfigLinks } from '../auditConfigLinks.js';
+import {
+  normalizeConfigLink,
+  resolveDocFilePath,
+  extractConfigLinks,
+} from '../auditConfigLinks.js';
 
 // ── normalizeConfigLink ───────────────────────────────────────────────────────
 
@@ -70,9 +74,7 @@ describe('resolveDocFilePath', () => {
   });
 
   it('returns .md path when it exists', () => {
-    vi.mocked(fs.existsSync).mockImplementation(
-      (p) => p === '/fake/docs/getting-started/setup.md',
-    );
+    vi.mocked(fs.existsSync).mockImplementation((p) => p === '/fake/docs/getting-started/setup.md');
     const result = resolveDocFilePath('/docs/getting-started/setup', docsRoot);
     expect(result).toBe('/fake/docs/getting-started/setup.md');
   });

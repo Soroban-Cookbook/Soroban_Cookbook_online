@@ -557,10 +557,7 @@ mod tests {
 
         // Allowance fails at the expiry ledger time, returning contract error InsufficientAllowance
         let result_at_expiry = client.try_transfer_from(&bob, &alice, &charlie, &100);
-        assert_eq!(
-            result_at_expiry,
-            Err(Ok(Error::InsufficientAllowance))
-        );
+        assert_eq!(result_at_expiry, Err(Ok(Error::InsufficientAllowance)));
 
         // After expiry: ledger timestamp = expiry + 10 (1010)
         env.ledger().with_mut(|li| {
@@ -569,10 +566,7 @@ mod tests {
 
         // Allowance fails after the expiry ledger time as well
         let result_after_expiry = client.try_transfer_from(&bob, &alice, &charlie, &100);
-        assert_eq!(
-            result_after_expiry,
-            Err(Ok(Error::InsufficientAllowance))
-        );
+        assert_eq!(result_after_expiry, Err(Ok(Error::InsufficientAllowance)));
 
         // Balances and remaining allowance remain unchanged after failed attempts
         assert_eq!(client.balance(&charlie), 200);

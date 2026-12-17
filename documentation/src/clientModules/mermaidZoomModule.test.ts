@@ -326,7 +326,11 @@ describe('mermaidZoomModule', () => {
       const lightbox = document.getElementById('mermaid-zoom-lightbox')!;
       lightbox.focus();
 
-      const shiftTabEvent = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true });
+      const shiftTabEvent = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey: true,
+        bubbles: true,
+      });
       const preventDefaultSpy = vi.spyOn(shiftTabEvent, 'preventDefault');
 
       lightbox.dispatchEvent(shiftTabEvent);

@@ -7,7 +7,10 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { extractConfigLinks, resolveDocFilePath as resolveConfigDocFile } from '../src/utils/auditConfigLinks.js';
+import {
+  extractConfigLinks,
+  resolveDocFilePath as resolveConfigDocFile,
+} from '../src/utils/auditConfigLinks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const docsRoot = path.join(__dirname, '../docs');
@@ -74,9 +77,7 @@ function resolveDocFile(docPath) {
     return resolveConfigDocFile('/docs', docsRoot);
   }
   // Convert a bare registry ID (e.g. "design-system/buttons") to a /docs/ path
-  const normalized = docPath.startsWith('/docs/')
-    ? docPath
-    : `/docs/${docPath}`;
+  const normalized = docPath.startsWith('/docs/') ? docPath : `/docs/${docPath}`;
   return resolveConfigDocFile(normalized, docsRoot);
 }
 

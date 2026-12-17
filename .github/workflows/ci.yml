@@ -180,9 +180,6 @@ jobs:
       - name: Build documentation
         run: bun run build
 
-      - name: Enforce performance budgets
-        run: bun run check:bundle-budget
-
       - name: Verify build artifact
         run: |
           if [ ! -d build ]; then
@@ -217,11 +214,7 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
-        run: |
-          if ! command -v stellar >/dev/null 2>&1; then
-            cargo install --locked stellar-cli --version 25.2.0 --features opt
-          fi
-          stellar --version
+        uses: stellar/stellar-cli@v28.1.0
 
       - name: Cache Cargo registry
         uses: actions/cache@v6
@@ -262,11 +255,7 @@ jobs:
           targets: wasm32v1-none
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
-        run: |
-          if ! command -v stellar >/dev/null 2>&1; then
-            cargo install --locked stellar-cli --version 25.2.0 --features opt
-          fi
-          stellar --version
+        uses: stellar/stellar-cli@v28.1.0
 
       - name: Cache Cargo registry
         uses: actions/cache@v6

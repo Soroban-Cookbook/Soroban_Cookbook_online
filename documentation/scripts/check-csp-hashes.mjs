@@ -61,7 +61,9 @@ if (fs.existsSync(headersPath)) {
   const headersContent = fs.readFileSync(headersPath, 'utf8');
   checkFileForPermissiveCSP('documentation/static/_headers', headersContent);
   if (!headersContent.includes(CANONICAL_CSP_HEADER)) {
-    errors.push(`documentation/static/_headers does not match CANONICAL_CSP_HEADER from csp-policy.mjs`);
+    errors.push(
+      `documentation/static/_headers does not match CANONICAL_CSP_HEADER from csp-policy.mjs`,
+    );
   }
 }
 
@@ -88,7 +90,8 @@ if (fs.existsSync(buildDir)) {
   }
   collectHtmlFiles(buildDir);
 
-  const scriptRegex = /<script\b(?![^>]*\bsrc=)(?![^>]*\btype=['"]application\/ld\+json['"])[^>]*>([\s\S]*?)<\/script>/gi;
+  const scriptRegex =
+    /<script\b(?![^>]*\bsrc=)(?![^>]*\btype=['"]application\/ld\+json['"])[^>]*>([\s\S]*?)<\/script>/gi;
   const discoveredHashes = new Set();
 
   for (const htmlFile of htmlFiles) {
@@ -107,7 +110,9 @@ if (fs.existsSync(buildDir)) {
     const vercelContent = fs.readFileSync(vercelPath, 'utf8');
     for (const hash of discoveredHashes) {
       if (!vercelContent.includes(hash)) {
-        errors.push(`Discovered inline script in build with hash '${hash}' not present in vercel.json CSP`);
+        errors.push(
+          `Discovered inline script in build with hash '${hash}' not present in vercel.json CSP`,
+        );
       }
     }
   }
@@ -121,4 +126,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('✅ CSP Check Passed: all policies match canonical constant, script-src uses hashes, connect-src & form-action restricted.');
+console.log(
+  '✅ CSP Check Passed: all policies match canonical constant, script-src uses hashes, connect-src & form-action restricted.',
+);
