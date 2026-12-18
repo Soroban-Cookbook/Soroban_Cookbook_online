@@ -49,11 +49,13 @@ function encodeSharedCode(value: string): string {
     binary += String.fromCharCode(byte);
   });
 
-  return window.btoa(binary);
+  return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/u, '');
 }
 
 function decodeSharedCode(value: string): string {
-  const binary = window.atob(value);
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+  const binary = window.atob(padded);
   const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
 
   return new TextDecoder().decode(bytes);
