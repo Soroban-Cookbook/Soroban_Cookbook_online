@@ -114,18 +114,30 @@ export function onQuery(rawTerm: string | null | undefined): void {
 export function debounce<T extends (...args: Parameters<T>) => void>(
   fn: T,
   wait: number,
-): (...args: Parameters<T>) => void {
+): ((...args: Parameters<T>) => void) & { cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return (...args: Parameters<T>) => {
+  const debounced = ((...args: Parameters<T>) => {
     if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), wait);
+    timer = setTimeout(() => {
+      timer = undefined;
+      fn(...args);
+    }, wait);
+  }) as ((...args: Parameters<T>) => void) & { cancel: () => void };
+  debounced.cancel = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
   };
+  return debounced;
 }
 
 /**
  * Returns a debounced `onQuery` handler ready to be attached to search input
  * events.  Uses `QUERY_DEBOUNCE_MS` as the delay.
  */
-export function createDebouncedOnQuery(): (rawTerm: string | null | undefined) => void {
+export function createDebouncedOnQuery(): ((rawTerm: string | null | undefined) => void) & {
+  cancel: () => void;
+} {
   return debounce(onQuery, QUERY_DEBOUNCE_MS);
 }

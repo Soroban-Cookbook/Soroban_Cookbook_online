@@ -74,40 +74,53 @@ function countVisibleResults(): number {
 // ─── Module lifecycle ─────────────────────────────────────────────────────────
 
 let attached = false;
+let detachSearchObservers: (() => void) | undefined;
+let searchObserver: MutationObserver | undefined;
 
 function attachSearchObservers(input: HTMLInputElement): void {
   if (attached) return;
   attached = true;
 
   const debouncedOnQuery = createDebouncedOnQuery();
+  const pendingResultTimers = new Set<ReturnType<typeof setTimeout>>();
+  const scheduleResult = (term: string, delay: number) => {
+    const timer = setTimeout(() => {
+      pendingResultTimers.delete(timer);
+      onResult(term, countVisibleResults());
+    }, delay);
+    pendingResultTimers.add(timer);
+  };
+  const handleInput = () => debouncedOnQuery(input.value);
+  const handleKeydown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter') return;
+    scheduleResult(input.value, 0);
+  };
+  const handleBlur = () => {
+    const term = input.value;
+    if (!term.trim()) return;
+    scheduleResult(term, 150);
+  };
 
   // Track what the user types (debounced)
-  input.addEventListener('input', () => {
-    debouncedOnQuery(input.value);
-  });
+  input.addEventListener('input', handleInput);
 
   // Track searches submitted via Enter — read result count after DOM settles
-  input.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      const term = input.value;
-      // Allow one tick for the plugin to render results before we count them
-      setTimeout(() => {
-        const count = countVisibleResults();
-        onResult(term, count);
-      }, 0);
-    }
-  });
+  input.addEventListener('keydown', handleKeydown);
 
   // Also track when the user clicks a result (focus leaves the input)
   // so we capture the final result state even without pressing Enter.
-  input.addEventListener('blur', () => {
-    const term = input.value;
-    if (!term.trim()) return;
-    setTimeout(() => {
-      const count = countVisibleResults();
-      onResult(term, count);
-    }, 150); // slightly longer delay to let result items render
-  });
+  input.addEventListener('blur', handleBlur);
+
+  detachSearchObservers = () => {
+    debouncedOnQuery.cancel();
+    input.removeEventListener('input', handleInput);
+    input.removeEventListener('keydown', handleKeydown);
+    input.removeEventListener('blur', handleBlur);
+    pendingResultTimers.forEach(clearTimeout);
+    pendingResultTimers.clear();
+    attached = false;
+    detachSearchObservers = undefined;
+  };
 }
 
 /**
@@ -122,14 +135,17 @@ function observeForSearchInput(): void {
     return;
   }
 
+  searchObserver?.disconnect();
   const observer = new MutationObserver(() => {
     const input = findSearchInput();
     if (input) {
       observer.disconnect();
+      searchObserver = undefined;
       attachSearchObservers(input);
     }
   });
 
+  searchObserver = observer;
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
@@ -138,7 +154,9 @@ function observeForSearchInput(): void {
 /** Called once when the module first loads (initial page visit). */
 export function onRouteDidUpdate(): void {
   // Re-check on every navigation in case the search bar remounts
-  attached = false;
+  detachSearchObservers?.();
+  searchObserver?.disconnect();
+  searchObserver = undefined;
   observeForSearchInput();
 }
 

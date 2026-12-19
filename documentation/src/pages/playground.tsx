@@ -196,6 +196,8 @@ export default function PlaygroundPage(): React.ReactElement {
 
       const script = document.createElement('script');
       script.src = 'https://unpkg.com/monaco-editor@0.52.2/min/vs/loader.js';
+      script.integrity = 'sha384-pHG02SG8pId94Np3AbPmBEJ1yPqaH0IkJGLSNGXYmuGhkazT8Lr/57WYpbkGjJtu';
+      script.crossOrigin = 'anonymous';
       script.async = true;
       script.onload = () => {
         if (!window.require) {

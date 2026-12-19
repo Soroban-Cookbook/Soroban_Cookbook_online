@@ -129,7 +129,7 @@ const config: Config = {
         'http-equiv': 'Content-Security-Policy',
         content: [
           "default-src 'self'",
-          "script-src 'self' 'sha256-O8zYuOjyuzUZDv3fub7DKfAs5TEd1dG+fz+hCSCFmQA=' https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms",
+          "script-src 'self' 'sha256-O8zYuOjyuzUZDv3fub7DKfAs5TEd1dG+fz+hCSCFmQA=' https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms https://unpkg.com",
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: https://api.dicebear.com https://www.googletagmanager.com https://www.google-analytics.com https://c.clarity.ms https://c.bing.com",
           "font-src 'self' data:",
@@ -147,7 +147,7 @@ const config: Config = {
           "form-action 'self'",
           "object-src 'none'",
           "base-uri 'self'",
-          "worker-src 'self'",
+          "worker-src 'self' blob:",
         ].join('; '),
       },
     },
