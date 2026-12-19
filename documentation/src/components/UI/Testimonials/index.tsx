@@ -163,7 +163,11 @@ const defaultCommunityLinks: CommunityLink[] = [
   },
   {
     label: 'Telegram',
-    url: 'https://t.me/stellar',
+    url: 'https://t.me/stellar_official',
+    icon: <TelegramIcon />,
+    description: 'Discuss Soroban development on Telegram.',
+  },
+];  url: 'https://t.me/stellar',
     icon: <TelegramIcon />,
     description: 'Connect with the broader Stellar community.',
   },

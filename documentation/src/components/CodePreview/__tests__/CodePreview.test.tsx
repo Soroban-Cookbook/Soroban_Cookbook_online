@@ -173,6 +173,9 @@ describe('CodePreview', () => {
       expect(expandButton).not.toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
+  });
+});ntainer).toMatchSnapshot();
+    });
 
     it('shows expand button when lines exceed collapseAt', () => {
       const { container } = render(<CodePreview code={longCode} collapseAt={10} />);
