@@ -162,8 +162,15 @@ for dir in "${EXAMPLE_DIRS[@]}"; do
 
   build_one "$dir/Cargo.toml" "$name"
   echo ""
+done
 
-  # Companion crates that live outside the main workspace (their own
+log_info "Build complete: ${PASS} passed, ${FAIL} failed"
+if [ "$FAIL" -gt 0 ]; then
+  echo "" >&2
+  echo "FAILED EXAMPLES: ${FAILED_EXAMPLES[*]}" >&2
+  exit 1
+fi
+ompanion crates that live outside the main workspace (their own
   # Cargo.toml, own target dir) and must be built separately — mirrors the
   # equivalent handling in test-examples.sh.
   if [ "$name" = "upgradeable" ] && [ -f "$dir/v2/Cargo.toml" ]; then
