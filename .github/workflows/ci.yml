@@ -214,7 +214,7 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
-        uses: stellar/stellar-cli@v28.1.0
+        uses: stellar/stellar-cli@v30.1.0
 
       - name: Cache Cargo registry
         uses: actions/cache@v6
@@ -255,7 +255,7 @@ jobs:
           targets: wasm32v1-none
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
-        uses: stellar/stellar-cli@v28.1.0
+        uses: stellar/stellar-cli@v30.1.0
 
       - name: Cache Cargo registry
         uses: actions/cache@v6
