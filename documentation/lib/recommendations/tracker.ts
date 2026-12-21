@@ -13,6 +13,7 @@ export interface UserHistory {
 
 const STORAGE_KEY = 'soroban_recommendations_history';
 const MAX_HISTORY_LENGTH = 20;
+const MAX_PREFERENCE_ENTRIES = 50;
 
 const DEFAULT_HISTORY: UserHistory = {
   visitedDocs: [],
@@ -91,12 +92,39 @@ export function getHistory(): UserHistory {
   }
 }
 
+function prunePreferenceMap(
+  map: Record<string, number>,
+  maxEntries: number = MAX_PREFERENCE_ENTRIES,
+): void {
+  const keys = Object.keys(map);
+  if (keys.length <= maxEntries) {
+    return;
+  }
+  const evictCount = keys.length - maxEntries;
+  for (let i = 0; i < evictCount; i += 1) {
+    delete map[keys[i]];
+  }
+}
+
+function incrementPreference(map: Record<string, number>, key: string): void {
+  if (!key) return;
+  const currentCount = Object.prototype.hasOwnProperty.call(map, key) ? map[key] : 0;
+  // Delete and re-insert so `key` moves to the end as the most-recently-used entry.
+  delete map[key];
+  map[key] = currentCount + 1;
+  prunePreferenceMap(map);
+}
+
 export function saveHistory(history: UserHistory): void {
   if (typeof window === 'undefined') return;
-  const raw = JSON.stringify(history);
+  const bounded = copyHistory(history);
+  prunePreferenceMap(bounded.preferences.categoryPreferences);
+  prunePreferenceMap(bounded.preferences.tagPreferences);
+  prunePreferenceMap(bounded.preferences.difficultyPreferences);
+  const raw = JSON.stringify(bounded);
   if (safeLocalStorage.setItem(STORAGE_KEY, raw)) {
     cachedRawHistory = raw;
-    cachedHistory = copyHistory(history);
+    cachedHistory = bounded;
   }
 }
 
@@ -104,7 +132,7 @@ export function trackDocVisit(
   docId: string,
   category: string,
   tags: string[],
-  difficulty: string
+  difficulty: string,
 ): void {
   if (typeof window === 'undefined') return;
   if (!docId) return;
@@ -116,22 +144,15 @@ export function trackDocVisit(
   history.visitedDocs = [docId, ...filteredDocs].slice(0, MAX_HISTORY_LENGTH);
 
   // 2. Update category preference
-  if (category) {
-    const currentCatCount = history.preferences.categoryPreferences[category] || 0;
-    history.preferences.categoryPreferences[category] = currentCatCount + 1;
-  }
+  incrementPreference(history.preferences.categoryPreferences, category);
 
   // 3. Update difficulty preference
-  if (difficulty) {
-    const currentDiffCount = history.preferences.difficultyPreferences[difficulty] || 0;
-    history.preferences.difficultyPreferences[difficulty] = currentDiffCount + 1;
-  }
+  incrementPreference(history.preferences.difficultyPreferences, difficulty);
 
   // 4. Update tag preferences
   if (Array.isArray(tags)) {
     tags.forEach((tag) => {
-      const currentTagCount = history.preferences.tagPreferences[tag] || 0;
-      history.preferences.tagPreferences[tag] = currentTagCount + 1;
+      incrementPreference(history.preferences.tagPreferences, tag);
     });
   }
 

@@ -8,6 +8,8 @@ on:
     paths:
       - '**/Cargo.toml'
       - '**/Cargo.lock'
+      - 'documentation/package.json'
+      - 'documentation/bun.lock'
       - '.github/workflows/security.yml'
       - 'docs/security/**'
       - 'docs/security-headers.md'
@@ -72,6 +74,24 @@ jobs:
       - name: Audit example dependencies
         working-directory: examples
         run: cargo audit --deny warnings
+
+  bun-audit:
+    name: JS Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          # Bun 1.3.2 supports both bun.lock configVersion 1 and `bun audit --audit-level`.
+          bun-version: '1.3.2'
+
+      - name: Audit documentation dependencies
+        working-directory: documentation
+        run: bun audit --audit-level=high
 
   gitleaks:
     name: Secret Scan (gitleaks)

@@ -197,6 +197,7 @@ export default function PlaygroundPage(): React.ReactElement {
       const script = document.createElement('script');
       script.src = 'https://unpkg.com/monaco-editor@0.52.2/min/vs/loader.js';
       script.async = true;
+      script.crossOrigin = 'anonymous';
       script.onload = () => {
         if (!window.require) {
           setStatus('Failed to initialize AMD loader');
