@@ -177,6 +177,7 @@ const sidebars: SidebarsConfig = {
         'contributing/performance-budgets',
         'contributing/performance-impact',
         'contributing/offline-behavior',
+        'contributing/translations',
       ],
     },
   ],
