@@ -208,10 +208,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # wasm32v1-none: the companion contracts (upgradeable/v2,
+      # contract-factory/child) are built to Wasm before their parents' tests,
+      # and soroban-sdk rejects wasm32-unknown-unknown on Rust 1.82+.
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32v1-none
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
         uses: stellar/stellar-cli@v28.1.0
