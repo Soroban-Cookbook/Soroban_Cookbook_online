@@ -35,6 +35,7 @@ members = [
     "pausable-token",
     "payment-splitter",
     "price-oracle",
+    "randomness",
     "rate-limit",
     "reentrancy-guard",
     "refundable-deposit",
