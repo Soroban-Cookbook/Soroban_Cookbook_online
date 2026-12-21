@@ -231,6 +231,32 @@ describe('SearchAnalytics', () => {
       expect(trackSearch).toHaveBeenCalledWith('missingpage', 0);
     });
 
+    it('clears the previous interval and ignores its callback after a query change', async () => {
+      mockLocation.search = '?q=old-query';
+      setArticleCount(3);
+
+      const { rerender } = render(<SearchAnalytics />);
+      await waitFor(() => expect(setIntervalSpy).toHaveBeenCalled());
+
+      const oldCallback = pollingCalls()[0][0];
+      const oldTimer = setIntervalSpy.mock.results[0].value;
+
+      mockLocation.search = '?q=new-query';
+      rerender(<SearchAnalytics />);
+
+      await waitFor(() => expect(pollingCalls()).toHaveLength(2));
+      expect(window.clearInterval).toHaveBeenCalledWith(oldTimer);
+
+      await act(async () => {
+        oldCallback();
+      });
+      expect(trackSearch).not.toHaveBeenCalled();
+
+      await tickPollingFromLatest(2);
+      expect(trackSearch).toHaveBeenCalledWith('new-query', 3);
+      expect(trackSearch).toHaveBeenCalledTimes(1);
+    });
+
     it('does not double-report the same query', async () => {
       mockLocation.search = '?q=hello';
       setArticleCount(3);
