@@ -1,15 +1,14 @@
 # Stats Component
 
-An impressive animated statistics section with scroll-triggered counter animations.
+A homepage section with four short highlights about the project.
 
-## Features
+## Why there are no numbers
 
-- **Animated Counters**: Numbers count up from 0 when scrolled into view
-- **Intersection Observer**: Animation triggers only when visible (performance optimized)
-- **Smooth Easing**: Uses easeOutQuart for natural animation feel
-- **Fully Responsive**: Adapts from 4 columns to 1 column on mobile
-- **Hover Effects**: Interactive cards with gradient borders
-- **Customizable**: Easy to update numbers and labels
+An earlier version animated counters for GitHub stars, contributors and
+community size. Those values were typed in by hand and were already out of
+date when committed (issue #1474), which made the section misleading. The
+component now shows qualitative copy only, so it stays accurate without
+maintenance.
 
 ## Usage
 
@@ -21,27 +20,16 @@ import Stats from '@site/src/components/Stats';
 
 ## Customization
 
-Edit `Stats.tsx` to update the statistics:
+Edit the `STAT_HIGHLIGHTS` array in `Stats.tsx` (the single source of truth):
 
-```tsx
-<StatItem end={50} label="Smart Contract Patterns" suffix="+" />
-<StatItem end={120} label="Contributors" suffix="+" />
-<StatItem end={2400} label="GitHub Stars" suffix="+" />
-<StatItem end={5000} label="Community Members" suffix="+" />
+```ts
+{ title: 'Open source', description: 'Built in the open, with contributions welcome' }
 ```
 
-### Props
+Each highlight needs a unique `title` (it is used as the React key).
 
-- `end`: Target number to count to
-- `label`: Description text below the number
-- `suffix`: Optional suffix (e.g., "+", "K", "%")
-- `duration`: Animation duration in milliseconds (default: 2000)
+## Adding live numbers later
 
-## Updating Stats
-
-To keep stats accurate, update the numbers in `Stats.tsx`:
-
-1. Check GitHub stars: https://github.com/your-repo
-2. Count patterns in `/docs/patterns/`
-3. Check contributor count on GitHub
-4. Update community size from Discord/forums
+Do not hard-code them. Generate them at build time (for example from the
+GitHub API in a script that writes a JSON file) and import that file, so the
+numbers can never silently drift from reality.

@@ -1,0 +1,161 @@
+---
+title: Constructor vs. Initialize
+description: Compare setting up contract state with a deploy-time __constructor against a separate, guarded initialize call.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="constructor-init"
+  difficulty="beginner"
+  category="Architecture"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+A contract usually needs some state, such as an admin address, before it can be used. This example ships **two contracts that store the same state** so you can compare the two ways of setting it:
+
+- `ConstructorRegistry` uses `__constructor`, which runs once as part of deployment.
+- `InitializeRegistry` uses an ordinary `initialize` function that someone calls after deployment.
+
+The problem it solves is the gap between "deployed" and "set up". With a delayed `initialize`, the contract is live but empty until the first call. A double-initialization bug, or a stranger calling `initialize` first, can take it over. A constructor removes that gap.
+
+**Use `__constructor` for new contracts.** Fall back to `initialize` only when you cannot pass arguments at deployment.
+
+## How it works
+
+Both contracts share the same storage keys and error type:
+
+```rust
+#[contracttype]
+#[derive(Clone)]
+pub enum DataKey {
+    Admin,
+    Value,
+}
+```
+
+### Constructor path
+
+`__constructor` receives its arguments in the deploy operation itself. The runtime calls it once and then removes it from the contract's callable interface, so there is nothing for a second caller to call:
+
+```rust
+#[contractimpl]
+impl ConstructorRegistry {
+    /// Deploy-time setup. Invoked automatically by `env.register` / the deploy
+    /// operation and never callable afterwards.
+    pub fn __constructor(env: Env, admin: Address, value: u32) {
+        env.storage().instance().set(&DataKey::Admin, &admin);
+        env.storage().instance().set(&DataKey::Value, &value);
+    }
+```
+
+In tests, the constructor arguments go to `env.register` as a tuple:
+
+```rust
+        let contract_id = env.register(ConstructorRegistry, (&admin, value));
+```
+
+### Initialize path
+
+`initialize` is an ordinary public function, so it has to protect itself. It returns `AlreadyInitialized` if the admin is already set, and it requires the admin's signature:
+
+```rust
+    pub fn initialize(env: Env, admin: Address, value: u32) -> Result<(), Error> {
+        if env.storage().instance().has(&DataKey::Admin) {
+            return Err(Error::AlreadyInitialized);
+        }
+        admin.require_auth();
+        env.storage().instance().set(&DataKey::Admin, &admin);
+        env.storage().instance().set(&DataKey::Value, &value);
+        Ok(())
+    }
+```
+
+Every other function must also behave sensibly **before** `initialize` runs. `admin` returns `NotInitialized` instead of panicking on missing state, and `value` falls back to `0`:
+
+```rust
+    pub fn admin(env: Env) -> Result<Address, Error> {
+        env.storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .ok_or(Error::NotInitialized)
+    }
+
+    /// Return the stored value, or 0 before `initialize` has run.
+    pub fn value(env: Env) -> u32 {
+        env.storage().instance().get(&DataKey::Value).unwrap_or(0)
+    }
+```
+
+### Updating the value
+
+Both contracts update the value the same way: look up the stored admin, then require that admin's signature:
+
+```rust
+    pub fn set_value(env: Env, new_value: u32) -> Result<(), Error> {
+        let admin = Self::admin(env.clone())?;
+        admin.require_auth();
+        env.storage().instance().set(&DataKey::Value, &new_value);
+        Ok(())
+    }
+```
+
+## Storage and auth
+
+| Key | Storage type | Set by |
+| --- | --- | --- |
+| `DataKey::Admin` | Instance | `__constructor` or `initialize` |
+| `DataKey::Value` | Instance | `__constructor` or `initialize`, then `set_value` |
+
+| Function | Who must authorise |
+| --- | --- |
+| `__constructor` | Nobody inside the function. The deployer chooses the arguments and signs the deploy transaction. |
+| `initialize` | The `admin` being stored. |
+| `set_value` (both contracts) | The stored admin. |
+| `admin`, `value` | Nobody (read-only). |
+
+## Gotchas
+
+### `initialize` can be front-run
+
+`admin.require_auth()` proves that the address passed **as** `admin` signed. It does not prove that it is the address you meant. If a deployed contract sits uninitialized, anyone can call `initialize` with their own address, sign for it, and become admin. Your own call then fails with `AlreadyInitialized`. If you must use `initialize`, deploy and initialize in the same transaction, for example from a factory contract. A constructor avoids the problem altogether.
+
+### Which storage kind each value belongs in
+
+| Value | Kind | Reason |
+| --- | --- | --- |
+| `Admin`, `Value` (this example) | **Instance** | Small, contract-wide, needed on most calls, and should live as long as the contract. |
+| Per-user or per-record data, such as balances | **Persistent** | Grows with users. Each entry has its own TTL, so one user's data does not bloat every call. |
+| Short-lived data, such as nonces, rate-limit windows or caches | **Temporary** | Cheap, and safe to lose. |
+
+Configuration set by a constructor or `initialize` is almost always instance data.
+
+### What happens when an entry expires
+
+Instance storage shares the contract instance's TTL. Neither contract here extends it. If nobody calls `env.storage().instance().extend_ttl(...)`, the instance is eventually **archived**. The data is not deleted, but every call to the contract fails until it is restored.
+
+Archiving does **not** reopen `initialize`. An archived entry cannot be read, so `has(&DataKey::Admin)` cannot run and quietly return `false`. The call fails instead, and after a restore the admin is still there. A production contract should extend the instance TTL in its state-changing functions. See [Storage TTL](../concepts/storage-ttl.md).
+
+### Constructors need protocol 22 or later
+
+`__constructor` support arrived with Soroban protocol 22. On any current network it is available, which is one more reason to prefer it.
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/constructor-init/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh constructor-init
+```
+
+The tests cover independent deployments, admin-only updates, the `AlreadyInitialized` guard, `initialize` without a signature, and calls made before `initialize`.
+
+Source: [`examples/constructor-init`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/constructor-init)

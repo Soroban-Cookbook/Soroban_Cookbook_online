@@ -1,0 +1,147 @@
+---
+title: Storage Kinds
+description: Instance, persistent and temporary storage side by side, with TTL extension and what happens when each kind expires.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="storage-kinds"
+  difficulty="beginner"
+  category="Storage"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+Soroban has three kinds of contract storage, and they behave differently when their time to live (TTL) runs out. This example writes one value of each kind from the same small contract and extends all three, so you can see the API differences side by side.
+
+The problem it solves is choosing the wrong kind. If you store critical data in temporary storage, it is eventually deleted for good. If you store everything in instance storage, every call loads it all. Each value needs the kind that matches how long it must live and who it belongs to.
+
+For the full rent and TTL model, see [Storage](../concepts/storage.md) and [Storage TTL](../concepts/storage-ttl.md).
+
+## How it works
+
+### Keys
+
+Persistent and temporary entries use a `DataKey` enum. The instance value uses a short symbol:
+
+```rust
+#[contracttype]
+pub enum DataKey {
+    Record(u32),
+    Cache(u32),
+}
+```
+
+### Instance: contract-wide configuration
+
+```rust
+    /// Instance storage is for a small value shared by this contract.
+    pub fn set_config(env: Env, value: u32) {
+        env.storage()
+            .instance()
+            .set(&soroban_sdk::symbol_short!("config"), &value);
+    }
+```
+
+### Persistent: records that must survive
+
+```rust
+    /// Persistent storage is for user/record data that must remain available.
+    pub fn set_record(env: Env, id: u32, value: u32) {
+        env.storage().persistent().set(&DataKey::Record(id), &value);
+    }
+```
+
+### Temporary: data that is safe to lose
+
+```rust
+    /// Temporary storage is for data safe to lose when its TTL expires.
+    pub fn set_cache(env: Env, id: u32, value: u32) {
+        env.storage().temporary().set(&DataKey::Cache(id), &value);
+    }
+```
+
+Each setter has a matching getter (`config`, `record`, `cache`) that returns `Option<u32>`.
+
+### Extending TTLs
+
+`extend_ttl(threshold, extend_to)` does nothing while the entry's remaining TTL is at least `threshold`. Below that, it raises the TTL to `extend_to` ledgers. Instance storage is extended as one unit. Persistent and temporary entries are extended key by key:
+
+```rust
+    /// Extending TTL is the rent decision: renew only data the contract still needs.
+    pub fn extend_all(env: Env, id: u32, threshold: u32, extend_to: u32) {
+        env.storage().instance().extend_ttl(threshold, extend_to);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Record(id), threshold, extend_to);
+        env.storage()
+            .temporary()
+            .extend_ttl(&DataKey::Cache(id), threshold, extend_to);
+    }
+```
+
+### Watching an entry expire
+
+The test sets the minimum TTL for temporary entries to 10 ledgers and for persistent entries to 20. It then advances the ledger 11 sequences. The temporary entry is gone and the persistent one is still readable:
+
+```rust
+        client.set_record(&7, &2);
+        client.set_cache(&9, &3);
+        env.ledger().with_mut(|ledger| ledger.sequence_number += 11);
+        assert_eq!(client.cache(&9), None);
+        assert_eq!(client.record(&7), Some(2));
+```
+
+## Storage and auth
+
+| Key | Storage type |
+| --- | --- |
+| `symbol_short!("config")` | Instance |
+| `DataKey::Record(id)` | Persistent |
+| `DataKey::Cache(id)` | Temporary |
+
+**No function requires authorization.** Anyone can overwrite the config, any record or any cache entry, and anyone can pay to extend TTLs. That keeps the example focused on storage, but a real contract must call `require_auth()` on an admin or owner before each write. Extending a TTL is harmless to leave open, because it only costs the caller.
+
+## Gotchas
+
+### Which kind each value belongs in
+
+| Kind | Use it for | Examples |
+| --- | --- | --- |
+| **Instance** | Small, contract-wide values needed on most calls | Admin address, config, paused flag, token metadata |
+| **Persistent** | Data that must not be lost and can grow with users | Balances, allowances, ownership, claim records |
+| **Temporary** | Data that is fine to lose and is only needed briefly | Nonces, rate-limit windows, price caches, short-lived offers |
+
+Instance storage is loaded on **every** call to the contract and shares one TTL, so keep it small. Anything that grows with the number of users belongs in persistent storage, one entry per user or record.
+
+### What happens when an entry expires
+
+| Kind | When the TTL runs out |
+| --- | --- |
+| **Temporary** | The entry is **deleted permanently**. `get` returns `None`, as the test shows. It cannot be restored. |
+| **Persistent** | The entry is **archived**, not deleted. Any call that touches it fails until it is restored. After a restore it comes back with its old value. |
+| **Instance** | Same as persistent, but for the whole contract instance. While it is archived, **every** call to the contract fails. |
+
+So never put something in temporary storage that you cannot afford to lose. Because an expired temporary entry reads as `None`, code that treats "missing" as "default" will quietly start from scratch.
+
+### One missing entry fails the whole `extend_all`
+
+`extend_ttl` fails if the key does not exist, and an expired temporary entry no longer exists. If `Cache(id)` has expired, `extend_all` fails as a whole, and the instance and `Record(id)` are **not** extended either. In a real contract, extend each entry where it is used, or check `has(...)` before extending temporary keys.
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/storage-kinds/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh storage-kinds
+```
+
+Source: [`examples/storage-kinds`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/storage-kinds)

@@ -318,6 +318,32 @@ describe('SearchAnalytics', () => {
       expect(observer.disconnect).toHaveBeenCalled();
     });
 
+    it('disconnects the previous observer and reports only the new query after a query change', () => {
+      mockLocation.search = '?q=old-query';
+      setArticleCount(3);
+
+      const { rerender } = render(<SearchAnalytics />);
+      const oldObserver = getLatestObserver();
+
+      // Query changes before the old query settles.
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      mockLocation.search = '?q=new-query';
+      rerender(<SearchAnalytics />);
+
+      expect(oldObserver.disconnect).toHaveBeenCalled();
+      const newObserver = getLatestObserver();
+      expect(newObserver).not.toBe(oldObserver);
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(trackSearch).toHaveBeenCalledTimes(1);
+      expect(trackSearch).toHaveBeenCalledWith('new-query', 3);
+      expect(trackSearch).not.toHaveBeenCalledWith('old-query', expect.anything());
+    });
+
     it('ignores mutations that do not change the result article count', () => {
       mockLocation.search = '?q=stellar';
       setArticleCount(2);

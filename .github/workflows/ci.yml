@@ -36,7 +36,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.2.0"
 
@@ -74,7 +74,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.2.0"
 
@@ -109,7 +109,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.2.0"
 
@@ -147,7 +147,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.2.0"
 
@@ -208,13 +208,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # wasm32v1-none: the companion contracts (upgradeable/v2,
+      # contract-factory/child) are built to Wasm before their parents' tests,
+      # and soroban-sdk rejects wasm32-unknown-unknown on Rust 1.82+.
       - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32v1-none
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
-        uses: stellar/stellar-cli@v28.1.0
+        uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
 
       - name: Cache Cargo registry
         uses: actions/cache@v6
@@ -250,12 +253,12 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: wasm32v1-none
 
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
-        uses: stellar/stellar-cli@v28.1.0
+        uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
 
       - name: Verify Stellar CLI is on PATH
         run: |
@@ -287,7 +290,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Rust stable (with rustfmt)
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt
 
@@ -306,7 +309,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
 
