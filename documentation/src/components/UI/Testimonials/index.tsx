@@ -163,12 +163,7 @@ const defaultCommunityLinks: CommunityLink[] = [
   },
   {
     label: 'Telegram',
-    url: 'https://t.me/stellardev',
-    icon: <TelegramIcon />,
-    description: 'Connect with community members in group chats.',
-  },
-];
-  url: 'https://t.me/stellar',
+    url: 'https://t.me/stellar',
     icon: <TelegramIcon />,
     description: 'Connect with the broader Stellar community.',
   },
