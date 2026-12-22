@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import clsx from 'clsx';
-import {
-  getOrCreateCSRFToken,
-  clearCSRFToken,
-  updateCSRFTokenFromResponse,
-} from '../../utils/csrf';
 import { trackNewsletterSubmit } from '@site/src/utils/analytics';
 import styles from './NewsletterSignup.module.css';
 import { isHttpsUrl } from '@site/src/utils/sanitizeUrl';
@@ -112,20 +107,21 @@ export default function NewsletterSignup({ className }: NewsletterSignupProps) {
       }
 
       try {
-        // Get CSRF token for protection against CSRF attacks
-        const csrfToken = getOrCreateCSRFToken();
-
         const controller = new AbortController();
         abortControllerRef.current = controller;
         const timeoutId = setTimeout(() => controller.abort(), 10_000);
 
         let res: Response;
         try {
+          // No client-side CSRF token: a token the browser makes up itself
+          // proves nothing to the server (issue #1479). Forgery and abuse
+          // protection must be enforced by the endpoint (Origin check, CORS
+          // allow-list, rate limiting). A JSON content type already forces a
+          // CORS preflight for cross-origin forms.
           res = await fetch(endpoint, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-CSRF-Token': csrfToken,
             },
             body: JSON.stringify({ email: email.trim() }),
             // SameSite cookie protection (enforced by browser)
@@ -137,9 +133,6 @@ export default function NewsletterSignup({ className }: NewsletterSignupProps) {
           abortControllerRef.current = null;
         }
 
-        // Update CSRF token if backend rotates it
-        updateCSRFTokenFromResponse(res);
-
         if (!res.ok) {
           setStatus('error');
           setMessage(messageForHttpStatus(res.status));
@@ -148,7 +141,6 @@ export default function NewsletterSignup({ className }: NewsletterSignupProps) {
         setStatus('success');
         setMessage('Thanks — check your inbox to confirm your subscription.');
         setEmail('');
-        clearCSRFToken();
         trackNewsletterSubmit({ method: 'endpoint' });
       } catch (err) {
         setStatus('error');
