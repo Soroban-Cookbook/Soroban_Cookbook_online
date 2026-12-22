@@ -1,29 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Layout from '@theme/Layout';
 import styles from './playground.module.css';
-
-declare global {
-  interface Window {
-    require?: {
-      config: (cfg: { paths: Record<string, string> }) => void;
-      (deps: string[], callback: (monaco: MonacoLike) => void): void;
-    };
-    monaco?: MonacoLike;
-  }
-}
-
-type MonacoLike = {
-  editor: {
-    create: (element: HTMLElement, options: Record<string, unknown>) => MonacoEditorLike;
-  };
-};
-
-type MonacoEditorLike = {
-  dispose: () => void;
-  getValue: () => string;
-  setValue: (value: string) => void;
-  onDidChangeModelContent: (listener: () => void) => { dispose: () => void };
-};
+import { loadMonaco, type MonacoEditorLike, type MonacoLike } from '../utils/loadMonaco';
 
 const TEMPLATE = `#![no_std]
 use soroban_sdk::{contract, contractimpl, Env, Symbol, symbol_short};
@@ -190,32 +168,15 @@ export default function PlaygroundPage(): React.ReactElement {
       setStatus('Ready');
     };
 
-    const loadMonaco = () => {
-      if (window.monaco) {
-        mountEditor(window.monaco);
-        return;
-      }
-
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/monaco-editor@0.52.2/min/vs/loader.js';
-      script.async = true;
-      script.onload = () => {
-        if (!window.require) {
-          setStatus('Failed to initialize AMD loader');
-          return;
+    // Monaco is bundled with the site and loaded as a same-origin chunk, so the
+    // page needs no third-party script and works under the site's CSP (#1473).
+    loadMonaco()
+      .then((monaco) => mountEditor(monaco))
+      .catch(() => {
+        if (!disposed) {
+          setStatus('Failed to load Monaco editor');
         }
-
-        window.require.config({ paths: { vs: 'https://unpkg.com/monaco-editor@0.52.2/min/vs' } });
-        window.require(['vs/editor/editor.main'], (monaco) => {
-          window.monaco = monaco;
-          mountEditor(monaco);
-        });
-      };
-      script.onerror = () => setStatus('Failed to load Monaco editor');
-      document.body.appendChild(script);
-    };
-
-    loadMonaco();
+      });
 
     return () => {
       disposed = true;

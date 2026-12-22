@@ -4,8 +4,9 @@ import { attachConsoleGuard } from './helpers/console';
 /**
  * E2E tests for the Code Playground page (`src/pages/playground.tsx`).
  *
- * The page loads the Monaco editor from the unpkg CDN at runtime and supports
- * sharing code through a `#code=<base64>` URL hash.
+ * The page loads a bundled, same-origin Monaco editor (no third-party CDN, so
+ * it works under the site's Content-Security-Policy) and supports sharing
+ * code through a `#code=<base64>` URL hash.
  */
 
 const MONACO_TIMEOUT = 30_000;
