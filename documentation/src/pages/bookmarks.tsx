@@ -1,5 +1,6 @@
 import React from 'react';
 import Layout from '@theme/Layout';
+import Link from '@docusaurus/Link';
 import { useBookmarks } from '../hooks/useBookmarks';
 
 /** Turns `/docs/patterns/authorization` into `Docs › Patterns › Authorization`. */
@@ -43,7 +44,7 @@ export default function BookmarksPage() {
             <ul>
               {bookmarks.map((path) => (
                 <li key={path}>
-                  <a href={path}>{formatBookmarkLabel(path)}</a>{' '}
+                  <Link to={path}>{formatBookmarkLabel(path)}</Link>{' '}
                   <button type="button" onClick={() => removeBookmark(path)}>
                     Remove
                   </button>
