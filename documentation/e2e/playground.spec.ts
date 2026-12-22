@@ -45,17 +45,30 @@ test.describe('Playground', () => {
     ).toBeVisible();
 
     const hash = new URL(page.url()).hash.slice('#code='.length);
-    expect(Buffer.from(decodeURIComponent(hash), 'base64').toString('utf8')).toContain(
+    expect(hash).not.toMatch(/[+/=]/u);
+    expect(Buffer.from(decodeURIComponent(hash), 'base64url').toString('utf8')).toContain(
       'HelloContract',
     );
+
+    await page.goto(`/playground#code=${hash}`);
+    await waitForEditor(page);
+    await expect(page.locator('.monaco-editor .view-lines')).toContainText('HelloContract');
   });
 
-  test('loads a shared snippet from the URL hash', async ({ page }) => {
+  test('loads a URL-safe shared snippet from the URL hash', async ({ page }) => {
     const snippet = 'fn shared_snippet() {}';
-    await page.goto(`/playground#code=${Buffer.from(snippet).toString('base64')}`);
+    await page.goto(`/playground#code=${Buffer.from(snippet).toString('base64url')}`);
     await waitForEditor(page);
 
     await expect(page.locator('.monaco-editor .view-lines')).toContainText('shared_snippet');
+  });
+
+  test('loads a legacy standard-base64 shared snippet', async ({ page }) => {
+    const snippet = 'fn legacy_snippet() {}';
+    await page.goto(`/playground#code=${Buffer.from(snippet).toString('base64')}`);
+    await waitForEditor(page);
+
+    await expect(page.locator('.monaco-editor .view-lines')).toContainText('legacy_snippet');
   });
 
   test('Reset Template restores the default template and clears the hash', async ({ page }) => {

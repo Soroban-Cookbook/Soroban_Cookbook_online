@@ -129,7 +129,7 @@ export default function NewsletterSignup({ className }: NewsletterSignupProps) {
             },
             body: JSON.stringify({ email: email.trim() }),
             // SameSite cookie protection (enforced by browser)
-            credentials: 'same-origin',
+            credentials: 'omit',
             signal: controller.signal,
           });
         } finally {
