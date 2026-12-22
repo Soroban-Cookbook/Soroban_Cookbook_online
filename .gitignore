@@ -68,6 +68,7 @@ PHASE_7_ISSUES.md
 GEMINI.md
 github-issues/
 GEMINI.md
+task.md
 
 # OS files
 Thumbs.db
@@ -79,3 +80,10 @@ package-lock.json
 yarn.lock
 pnpm-lock.yaml
 !documentation/package-lock.json
+
+.agents/
+issue.md
+skills-lock.json
+
+# Cursor IDE configuration (local only, do not commit)
+.cursor/

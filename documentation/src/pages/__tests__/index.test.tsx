@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import Home from '../index';
 
 describe('Homepage Integration Test', () => {
-  it('renders the complete homepage successfully within Docusaurus layout', () => {
+  it('renders the complete homepage successfully within Docusaurus layout', async () => {
     render(<Home />);
 
     // 1. Verify Layout is mounted with proper meta title & description
@@ -53,27 +53,35 @@ describe('Homepage Integration Test', () => {
     expect(screen.getByText('token_contract')).toBeInTheDocument();
     expect(screen.getByText('voting_contract')).toBeInTheDocument();
 
-    // 7. Verify stats elements are rendered (via Stats component)
-    expect(screen.getByText(/Trusted by the Community/i)).toBeInTheDocument();
-    expect(screen.getByText('Smart Contract Patterns')).toBeInTheDocument();
-    expect(screen.getByText('Contributors')).toBeInTheDocument();
-    expect(screen.getByText('GitHub Stars')).toBeInTheDocument();
+    // 7. Verify highlights are rendered (via Stats component)
+    expect(screen.getByText(/Built for the Soroban Community/i)).toBeInTheDocument();
+    expect(screen.getByText('Production-ready patterns')).toBeInTheDocument();
+    expect(screen.getByText('Open source')).toBeInTheDocument();
+    expect(screen.getByText('Community driven')).toBeInTheDocument();
 
     // 8. Verify QuickStartSection
     expect(screen.getByRole('heading', { name: /Quick Start/i, level: 2 })).toBeInTheDocument();
     expect(screen.getAllByText(/HelloContract/)[0]).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copy code/i })).toBeInTheDocument();
 
-    // 9. Verify NewsletterSignup section
+    // 9. Verify NewsletterSignup section (lazy-loaded once it scrolls into view,
+    // so wait for the suspended chunk to resolve)
     expect(
-      screen.getByRole('heading', { name: /Stay in the loop/i, level: 2 }),
+      await screen.findByRole(
+        'heading',
+        { name: /Stay in the loop/i, level: 2 },
+        { timeout: 8000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.getByPlaceholderText('you@example.com')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
 
     // 10. Verify footer is rendered
     expect(screen.getByTestId('mock-footer')).toBeInTheDocument();
-  });
+    // Renders the whole homepage including a lazy-loaded chunk that is awaited
+    // with an 8s timeout below, so the default 5s test timeout is too tight
+    // when the full suite runs in parallel.
+  }, 20000);
 
   it('allows interaction with CTA buttons', () => {
     render(<Home />);

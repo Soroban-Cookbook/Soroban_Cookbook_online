@@ -1,71 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import Layout from '@theme/Layout';
-import Link from '@docusaurus/Link';
-import { useBookmarks } from '../hooks/useBookmarks';
-
-export default function BookmarksPage() {
-  const { bookmarks, removeBookmark } = useBookmarks();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
-
-  return (
-    <Layout title="Bookmarked Pages" description="Your saved Soroban Cookbook pages">
-      <main className="container margin-vert--lg">
-        <h1>Bookmarked Pages</h1>
-        {bookmarks.length === 0 ? (
-          <p>No saved bookmarks yet.</p>
-        ) : (
-          <ul>
-            {bookmarks.map((path) => (
-              <li key={path} style={{ margin: '0.5rem 0' }}>
-                <Link to={path}>{path}</Link>
-                <button
-                  type="button"
-                  style={{ marginLeft: '1rem' }}
-                  onClick={() => removeBookmark(path)}>
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-
-const KEY = 'bm';
-
-export default function BookmarksPage() {
-  const [items, setItems] = useState<string[]>([]);
-  const [currentPath, setCurrentPath] = useState('');
-
-  useEffect(() => {
-    setCurrentPath(window.location.pathname);
-    try {
-      setItems(JSON.parse(localStorage.getItem(KEY) || '[]'));
-    } catch {
-      setItems([]);
-    }
-  }, []);
-
-  const toggle = () => {
-    const n = items.includes(currentPath)
-      ? items.filter((x) => x !== currentPath)
-      : [...items, currentPath];
-    localStorage.setItem(KEY, JSON.stringify(n));
-    setItems(n);
-  };
-
-  return (
-    <button type="button" onClick={toggle}>
-      {items.includes(currentPath) ? 'Y' : 'N'}
-    </button>
 import React from 'react';
 import Layout from '@theme/Layout';
 import { useBookmarks } from '../hooks/useBookmarks';
+
+/** Turns `/docs/patterns/authorization` into `Docs › Patterns › Authorization`. */
+export function formatBookmarkLabel(path: string): string {
+  const segments = path
+    .split(/[?#]/)[0]
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => {
+      let text = seg;
+      try {
+        text = decodeURIComponent(seg);
+      } catch {
+        // keep raw segment
+      }
+      return text.replace(/\.(html|md|mdx)$/, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    });
+  return segments.length ? segments.join(' › ') : 'Home';
+}
 
 /**
  * Bookmarks page — lists the pages the visitor has bookmarked via the
@@ -90,7 +43,7 @@ export default function BookmarksPage() {
             <ul>
               {bookmarks.map((path) => (
                 <li key={path}>
-                  <a href={path}>{path}</a>{' '}
+                  <a href={path}>{formatBookmarkLabel(path)}</a>{' '}
                   <button type="button" onClick={() => removeBookmark(path)}>
                     Remove
                   </button>
@@ -105,5 +58,4 @@ export default function BookmarksPage() {
       </main>
     </Layout>
   );
-}
 }

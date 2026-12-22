@@ -7,13 +7,24 @@ import accessibleGithubPrismTheme from './src/theme/prismAccessibleGithub';
 /** Optional GA4 measurement ID — enables page views + custom events when set. */
 const gtagMeasurementId = process.env.GTAG_MEASUREMENT_ID || process.env.GOOGLE_ANALYTICS_ID || '';
 
+/** Fallback Discord invite URL used when DISCORD_INVITE_URL is not set. */
+const DEFAULT_DISCORD_INVITE_URL = 'https://discord.gg/YNBu3jKEF';
+const discordInviteUrl = process.env.DISCORD_INVITE_URL ?? DEFAULT_DISCORD_INVITE_URL;
+
 const config: Config = {
   title: 'Soroban Cookbook',
   tagline: 'A comprehensive guide to building smart contracts on Stellar with Soroban',
-  favicon: 'img/logo.svg',
+  favicon: 'img/favicon.ico',
 
-  url: process.env.SITE_URL || 'https://soroban-cookbook.dev',
+  url:
+    process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : 'https://soroban-cookbook.dev'),
   baseUrl: process.env.BASE_URL || '/',
+  baseUrlIssueBanner: false,
 
   organizationName: 'Soroban-Cookbook',
   projectName: 'Soroban_Cookbook_online',
@@ -34,7 +45,11 @@ const config: Config = {
     // Unset by default, so no analytics script ever loads until an operator
     // opts in by setting the secret. See DEPLOYMENT.md → Analytics.
     /** GA4 measurement ID (e.g. "G-XXXXXXX") for conversion funnel tracking. */
-    gaMeasurementId: process.env.GA_MEASUREMENT_ID ?? process.env.GTAG_MEASUREMENT_ID ?? process.env.GOOGLE_ANALYTICS_ID ?? '',
+    gaMeasurementId:
+      process.env.GA_MEASUREMENT_ID ??
+      process.env.GTAG_MEASUREMENT_ID ??
+      process.env.GOOGLE_ANALYTICS_ID ??
+      '',
     /** Microsoft Clarity project ID for heatmaps/session replay. */
     clarityProjectId: process.env.CLARITY_PROJECT_ID ?? '',
   },
@@ -73,24 +88,26 @@ const config: Config = {
 
   // Meta tags for theme color + social previews (see CONTRIBUTING — SEO & social metadata)
   headTags: [
-    // Content Security Policy
+    // Warm up connections used by consent-gated analytics scripts.
     {
-      tagName: 'meta',
+      tagName: 'link',
       attributes: {
-        'http-equiv': 'Content-Security-Policy',
-        content: [
-          "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms",
-          "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: https:",
-          "font-src 'self' data:",
-          "connect-src 'self' https:",
-          "frame-src 'none'",
-          "object-src 'none'",
-          "base-uri 'self'",
-          "form-action 'self' https:",
-          "worker-src 'self'",
-        ].join('; '),
+        rel: 'preconnect',
+        href: 'https://www.googletagmanager.com',
+      },
+    },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'preconnect',
+        href: 'https://www.clarity.ms',
+      },
+    },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'preconnect',
+        href: 'https://www.google-analytics.com',
       },
     },
     {
@@ -110,8 +127,28 @@ const config: Config = {
       tagName: 'meta',
       attributes: {
         'http-equiv': 'Content-Security-Policy',
-        content:
-          "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.dicebear.com; font-src 'self' data:; connect-src 'self' https:; form-action 'self' https:; object-src 'none'; base-uri 'self'; worker-src 'self'",
+        content: [
+          "default-src 'self'",
+          "script-src 'self' 'sha256-O8zYuOjyuzUZDv3fub7DKfAs5TEd1dG+fz+hCSCFmQA=' https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms",
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: https://api.dicebear.com https://www.googletagmanager.com https://www.google-analytics.com https://c.clarity.ms https://c.bing.com",
+          "font-src 'self' data:",
+          "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://*.algolia.net https://*.algolianet.com https://api.sorobancookbook.org" +
+            (() => {
+              if (process.env.NEWSLETTER_ENDPOINT) {
+                try {
+                  return ` ${new URL(process.env.NEWSLETTER_ENDPOINT).origin}`;
+                } catch {
+                  return '';
+                }
+              }
+              return '';
+            })(),
+          "form-action 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "worker-src 'self'",
+        ].join('; '),
       },
     },
     // Preload the Inter variable font (latin woff2) — critical for above-the-fold text.
@@ -223,11 +260,7 @@ const config: Config = {
       '@docusaurus/plugin-pwa',
       {
         debug: false,
-        offlineModeActivationStrategies: [
-          'appInstalled',
-          'standalone',
-          'queryString',
-        ],
+        offlineModeActivationStrategies: ['appInstalled', 'standalone', 'queryString'],
         pwaHead: [
           {
             tagName: 'link',
@@ -262,7 +295,7 @@ const config: Config = {
           {
             tagName: 'link',
             rel: 'mask-icon',
-            href: '/img/logo.svg',
+            href: '/img/soroban-logo.png',
             color: '#3ECC5F',
           },
           {
@@ -461,14 +494,12 @@ const config: Config = {
             './src/css/mermaid-zoom.css',
           ],
         },
-        ...(gtagMeasurementId
+        gtag: gtagMeasurementId
           ? {
-              gtag: {
-                trackingID: gtagMeasurementId,
-                anonymizeIP: true,
-              },
+              trackingID: gtagMeasurementId,
+              anonymizeIP: true,
             }
-          : {}),
+          : undefined,
       } satisfies Preset.Options,
     ],
   ],
@@ -480,10 +511,11 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'Soroban Cookbook',
+      title: '',
       logo: {
-        alt: 'Soroban Logo',
-        src: 'img/logo.svg',
+        alt: 'Soroban Cookbook',
+        src: 'img/soroban-logo.png',
+        height: 36,
       },
       items: [
         {
@@ -501,7 +533,7 @@ const config: Config = {
           position: 'right',
         },
         {
-          href: process.env.DISCORD_INVITE_URL ?? 'https://discord.gg/YNBu3jKEF',
+          href: discordInviteUrl,
           label: 'Discord',
           position: 'right',
         },
@@ -533,7 +565,7 @@ const config: Config = {
           items: [
             {
               label: 'Soroban Cookbook Discord',
-              href: process.env.DISCORD_INVITE_URL ?? 'https://discord.gg/YNBu3jKEF',
+              href: discordInviteUrl,
             },
             {
               label: 'Stellar Discord',
@@ -573,9 +605,6 @@ const config: Config = {
       copyright: `Built by the community • Powered by Stellar • MIT License • © ${new Date().getFullYear()}`,
     },
     prism: {
-      // Always use a dark high-contrast theme — github light token colors
-      // fail WCAG AA on #f6f8fa backgrounds in axe audits.
-      theme: prismThemes.vsDark,
       theme: accessibleGithubPrismTheme,
       darkTheme: prismThemes.vsDark,
       additionalLanguages: ['rust', 'toml', 'bash'],

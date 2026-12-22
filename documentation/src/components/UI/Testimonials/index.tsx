@@ -24,14 +24,25 @@ export interface TestimonialsProps {
   className?: string;
 }
 
-function getInitials(name: string): string {
-  return name
+export function getInitials(name: string): string {
+  const parts = name
     .split(' ')
-    .map((part) => part.trim()[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+
+  if (parts.length === 0) return '';
+
+  // Single-word names have no second initial, so fall back to the first two
+  // letters ("Prince" -> "PR") instead of a single lonely character.
+  const initials =
+    parts.length === 1
+      ? parts[0].slice(0, 2)
+      : parts
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join('');
+
+  return initials.toUpperCase();
 }
 
 function DiscordIcon() {
@@ -176,7 +187,11 @@ export default function Testimonials({
             <header className={styles.cardHeader}>
               <div className={styles.avatarWrap}>
                 {showFallback ? (
-                  <span className={styles.avatarFallback} aria-hidden="true">
+                  <span
+                    className={styles.avatarFallback}
+                    aria-label={item.name}
+                    role="img"
+                    data-testid="testimonial-avatar-initials">
                     {initials}
                   </span>
                 ) : (
@@ -185,6 +200,7 @@ export default function Testimonials({
                     src={item.avatarUrl}
                     alt={item.name ? `${item.name} avatar` : 'Community contributor profile avatar'}
                     loading="lazy"
+                    data-testid="testimonial-avatar-image"
                     onError={() => setFailedAvatars((prev) => ({ ...prev, [index]: true }))}
                   />
                 )}

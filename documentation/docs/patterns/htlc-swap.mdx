@@ -1,11 +1,18 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 ### metadata
+
 ---
+
 title: HTLC Atomic Swap
 assets:
-  - swap
-  - script
-  - hashlock
-  - timelock
+
+- swap
+- script
+- hashlock
+- timelock
+
 ---
 
 # HTLC Atomic Swap Pattern
@@ -14,11 +21,14 @@ An atomic swap using Hash Time Lock Contracts (HTLC) enables two parties to exch
 
 ## Overview
 
-The HTLC pattern relies on three primitives: 
+The HTLC pattern relies on three primitives:
 
 - HASH LOCK: The payee claims funds by providing the preimage of a given hash.
 - TIME LOCK: Unclaimed funds are returned to the payer after a deadline.
 - REFUND: The sender can recover funds if the receiver fails to claim them in time.
+
+For details on `Bytes`, fixed-size `BytesN`, hash outputs, and common conversion mistakes, see
+[Bytes, BytesN, and Hashes](../concepts/bytes-and-hashes.md).
 
 ## Diagram
 
@@ -29,7 +39,7 @@ sequenceDiagram
   A->>B: Hash claimant created from a preimage.
   A->>A: Deposit funds with hash lock and timeout.
   B->>B: Deposit funds with hash lock and timeout.
-  B->>A: Raveals preimage to claim A funds.
+  B->>A: Reveals preimage to claim A funds.
   A->>B: Uses preimage to claim B funds.
   note over: If B does not claim, A refunds after timeout.
 ```
@@ -49,23 +59,34 @@ The **Hash Time Lock Contract** creates a funding box that locks funds until it 
 
 This pattern carries two important security musts:
 
-- Kigh Confidentiality: The preimage must be known only to the sender and the receiver, as revealing it to a third party could allow them to claim funds.
+- High Confidentiality: The preimage must be known only to the sender and the receiver, as revealing it to a third party could allow them to claim funds.
 - Clock Synchronization: The timelocks must be set correctly to avoid one party forfeiting funds unfairly. Whatever activity is more critical should have a long enough buffer.
+
+:::warning Learner Safety & Production Warning
+The example contract material below is **unaudited** and provided strictly for educational purposes. **Do not use this material in production** without independent audits and full implementation of authentication, timelocks, and state handling.
+:::
 
 ## Code Example
 
+> **Implementation Note**: The code snippets below present the conceptual interface for HTLC functions. Production implementations require explicit authorization (`require_auth`), strict timelock validations against ledger sequence/timestamp, re-entrancy prevention, and storage TTL management.
+
+- **Authorization Expectations**: Callers initiating swaps or claiming/refunding funds must authenticate via `require_auth()` (e.g. `sender.require_auth()` / `receiver.require_auth()`) to prevent unauthorized claims or premature refunds.
+- **Re-entrancy Limits**: Token transfers triggered during claim or refund operations must execute after state mutations (checks-effects-interactions pattern) or be protected by re-entrancy guards to prevent reentrant claim/refund exploits.
+- **Storage TTL & Data Expiry**: HTLC entries stored in contract storage (instance or temporary/persistent) are subject to Soroban ledger storage TTL limits. If an HTLC entry expires before the timelock refund period elapses, the entry must be restored via TTL extension before `refund()` can be executed.
+
 The following code snippets are taken from examples/htlc-swap/src/lib.rs.
 
-<code tabs="[]">
+<Tabs>
 <TabItem value="hashlock" label="Hash Lock">
 
 ```rust
 /// Creates an HTLC script with a hashlock and timeout.
 pub fn create_htlc(wit: Amount,
-              hash: [8; zeroshate],
-              timelock: BloccCount)
+              hash: [u8; 32],
+              timelock: BlockCount)
 
 ```
+
 </TabItem>
 <TabItem value="timelock" label="Time Lock">
 
@@ -74,17 +95,19 @@ pub fn create_htlc(wit: Amount,
 pub fn refund(with: Amount)
 
 ```
+
 </TabItem>
 
-TabItem value="refund" label="Refund">
+<TabItem value="refund" label="Refund">
 
 ```rust
 /// Returns funds to the sender once the time lock expires.
 pub fn refund(with: Amount)
 
 ```
+
 </TabItem>
-</code>
+</Tabs>
 
 ## Testing
 
@@ -100,4 +123,4 @@ When deploying an Application using the Her lock Pattern:
 
 - Ensure the contracts are deployed on the Appropriate networks.
 - Set the deadline according to the block time and imaged response delay.
-- Monitor chain confrirmation times to avoid a one-block re/ordancer attack.
+- Monitor chain confirmation times to avoid a one-block reordering attack.

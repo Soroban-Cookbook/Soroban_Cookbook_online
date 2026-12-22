@@ -7,6 +7,7 @@ A wallet where any signer can propose a transfer and it executes only once a thr
 - Threshold approval tracked per proposal
 - Rejecting duplicate approvals and non-signer approvals
 - Executing the transfer exactly once, when the threshold is reached
+- The first configured signer must authorize initialization of the signer set and threshold
 
 ## Build
 
@@ -37,6 +38,10 @@ stellar contract deploy \
 ```
 
 See [Deploy to Testnet](https://soroban-cookbook.dev/docs/getting-started/deploy-testnet) for account setup and funding.
+
+## Origin
+
+This example is original to the Soroban Cookbook repository.
 
 ## Related documentation
 

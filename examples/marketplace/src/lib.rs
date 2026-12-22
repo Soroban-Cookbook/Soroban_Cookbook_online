@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 //! # Marketplace Example
 //!
 //! A minimal marketplace for NFTs (or any asset) that supports listing, buying, and cancelling.
@@ -32,8 +34,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, Env, Symbol,
-    Vec, Bytes,
+    contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, Bytes, Env,
+    Symbol, Vec,
 };
 
 // ─── Errors ────────────────────────────────────────────────────────────────────
@@ -98,9 +100,13 @@ impl Marketplace {
     pub fn list(env: Env, seller: Address, token: Address, price: i128, nft_id: Bytes) -> u64 {
         seller.require_auth();
         if price <= 0 {
-            panic!(Error::InvalidPrice);
+            panic!("{:?}", Error::InvalidPrice);
         }
-        let id: u64 = env.storage().persistent().get(&DataKey::NextId).unwrap_or(0);
+        let id: u64 = env
+            .storage()
+            .persistent()
+            .get(&DataKey::NextId)
+            .unwrap_or(0);
         let next = id + 1;
         env.storage().persistent().set(&DataKey::NextId, &next);
         let listing = Listing {
@@ -113,10 +119,8 @@ impl Marketplace {
         env.storage()
             .persistent()
             .set(&DataKey::Listing(id), &listing);
-        env.events().publish(
-            (symbol_short!("list"),),
-            (seller, id, price),
-        );
+        env.events()
+            .publish((symbol_short!("list"),), (seller, id, price));
         id
     }
 
@@ -130,12 +134,14 @@ impl Marketplace {
             .storage()
             .persistent()
             .get(&DataKey::Listing(listing_id));
-        let mut listing = maybe_listing.ok_or_else(|| panic!(Error::NotFound)).unwrap();
+        let mut listing = maybe_listing
+            .ok_or_else(|| panic!("{:?}", Error::NotFound))
+            .unwrap();
         if listing.state != ListingState::Active {
-            panic!(Error::AlreadyClosed);
+            panic!("{:?}", Error::AlreadyClosed);
         }
         if buyer == listing.seller {
-            panic!(Error::Unauthorized);
+            panic!("{:?}", Error::Unauthorized);
         }
         // Transfer payment from buyer to seller.
         let token_client = token::Client::new(&env, &listing.token);
@@ -146,10 +152,8 @@ impl Marketplace {
         env.storage()
             .persistent()
             .set(&DataKey::Listing(listing_id), &listing);
-        env.events().publish(
-            (symbol_short!("buy"),),
-            (buyer, listing_id, listing.price),
-        );
+        env.events()
+            .publish((symbol_short!("buy"),), (buyer, listing_id, listing.price));
     }
 
     /// Cancel an active listing. Only the seller may cancel.
@@ -159,25 +163,112 @@ impl Marketplace {
             .storage()
             .persistent()
             .get(&DataKey::Listing(listing_id));
-        let mut listing = maybe_listing.ok_or_else(|| panic!(Error::NotFound)).unwrap();
+        let mut listing = maybe_listing
+            .ok_or_else(|| panic!("{:?}", Error::NotFound))
+            .unwrap();
         if listing.state != ListingState::Active {
-            panic!(Error::AlreadyClosed);
+            panic!("{:?}", Error::AlreadyClosed);
         }
         if seller != listing.seller {
-            panic!(Error::Unauthorized);
+            panic!("{:?}", Error::Unauthorized);
         }
         listing.state = ListingState::Cancelled;
         env.storage()
             .persistent()
             .set(&DataKey::Listing(listing_id), &listing);
-        env.events().publish(
-            (symbol_short!("cancel"),),
-            (seller, listing_id),
-        );
+        env.events()
+            .publish((symbol_short!("cancel"),), (seller, listing_id));
     }
 
     /// Retrieve a listing (for read‑only callers).
     pub fn get_listing(env: Env, listing_id: u64) -> Option<Listing> {
-        env.storage().persistent().get(&DataKey::Listing(listing_id))
+        env.storage()
+            .persistent()
+            .get(&DataKey::Listing(listing_id))
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{
+        testutils::{Address as _, AuthorizedFunction, AuthorizedInvocation},
+        token::{Client as TokenClient, StellarAssetClient},
+        Address, Bytes, Env, IntoVal, Symbol,
+    };
+
+    fn setup() -> (
+        Env,
+        MarketplaceClient<'static>,
+        Address,
+        Address,
+        Address,
+        Address,
+    ) {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register_contract(None, Marketplace);
+        let client = MarketplaceClient::new(&env, &contract_id);
+        client.init();
+
+        let seller = Address::generate(&env);
+        let buyer = Address::generate(&env);
+
+        let token_admin = Address::generate(&env);
+        let token_id = env.register_stellar_asset_contract(token_admin.clone());
+        let token_admin_client = StellarAssetClient::new(&env, &token_id);
+        token_admin_client.mint(&buyer, &1000);
+
+        (env, client, seller, buyer, token_id, contract_id)
+    }
+
+    #[test]
+    fn test_buy_pays_seller_once_and_second_buy_fails() {
+        let (env, client, seller, buyer, token_id, contract_id) = setup();
+
+        let nft_id = Bytes::from_slice(&env, b"nft-1");
+        let price: i128 = 100;
+
+        let listing_id = client.list(&seller, &token_id, &price, &nft_id);
+
+        // Buy the listing.
+        client.buy(&buyer, &listing_id);
+
+        let token_client = TokenClient::new(&env, &token_id);
+        assert_eq!(token_client.balance(&seller), price);
+        assert_eq!(token_client.balance(&buyer), 1000 - price);
+
+        let listing = client.get_listing(&listing_id).unwrap();
+        assert_eq!(listing.state, ListingState::Sold);
+
+        // A second buy of the same listing must fail with AlreadyClosed.
+        let result = client.try_buy(&buyer, &listing_id);
+        assert_eq!(result, Err(Ok(Error::AlreadyClosed)));
+
+        // Seller balance must be unchanged after the failed second buy.
+        assert_eq!(token_client.balance(&seller), price);
+        assert_eq!(token_client.balance(&buyer), 1000 - price);
+    }
+
+    #[test]
+    fn test_cancel_prevents_buy() {
+        let (env, client, seller, buyer, token_id, _contract_id) = setup();
+
+        let nft_id = Bytes::from_slice(&env, b"nft-2");
+        let price: i128 = 50;
+
+        let listing_id = client.list(&seller, &token_id, &price, &nft_id);
+        client.cancel(&seller, &listing_id);
+
+        let listing = client.get_listing(&listing_id).unwrap();
+        assert_eq!(listing.state, ListingState::Cancelled);
+
+        let result = client.try_buy(&buyer, &listing_id);
+        assert_eq!(result, Err(Ok(Error::AlreadyClosed)));
+
+        let token_client = TokenClient::new(&env, &token_id);
+        assert_eq!(token_client.balance(&seller), 0);
+        assert_eq!(token_client.balance(&buyer), 1000);
     }
 }

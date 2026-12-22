@@ -46,16 +46,34 @@ const VISITOR_ID_KEY = 'sc-visitor-id';
 /** Overrides let a reviewer force a variant: ?exp_hero_cta_copy=start_building */
 const OVERRIDE_PREFIX = 'exp_';
 
+/** Bytes of randomness in a visitor ID (128 bits, rendered as 32 hex chars). */
+const VISITOR_ID_BYTES = 16;
+
+/**
+ * 128 random bits from the Web Crypto API, or null where it is unavailable.
+ * `Math.random()` is not used: it is not cryptographically random and gives
+ * low-entropy, partly predictable IDs, which skews bucketing.
+ */
+function generateVisitorId(): string | null {
+  if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') return null;
+  const bytes = new Uint8Array(VISITOR_ID_BYTES);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 /**
  * Stable per-visitor ID. Random, not derived from any personal data, and
- * created only once a visitor is already in a running experiment.
+ * created only once a visitor is already in a running experiment. Returns null
+ * during SSR, without Web Crypto, or when storage is unavailable, so the
+ * caller falls back to the control variant.
  */
 function getVisitorId(): string | null {
   if (typeof window === 'undefined') return null;
   try {
     let id = window.localStorage.getItem(VISITOR_ID_KEY);
     if (!id) {
-      id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      id = generateVisitorId();
+      if (!id) return null;
       window.localStorage.setItem(VISITOR_ID_KEY, id);
     }
     return id;

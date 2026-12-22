@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 #![no_std]
 
 use soroban_sdk::{
@@ -17,6 +19,8 @@ pub enum OracleError {
     InvalidPrice = 3,
     /// Caller is not authorized
     Unauthorized = 4,
+    /// Contract has already been initialized
+    AlreadyInitialized = 5,
 }
 
 impl OracleError {
@@ -45,13 +49,27 @@ impl OracleConsumer {
     /// * `env` - The Soroban environment
     /// * `oracle_address` - Address of the trusted oracle contract
     /// * `max_age_secs` - Maximum age of price data in seconds (data freshness)
-    pub fn init(env: Env, oracle_address: Address, max_age_secs: u64) {
+    pub fn init(
+        env: Env,
+        oracle_address: Address,
+        max_age_secs: u64,
+    ) -> Result<(), OracleError> {
+        if env
+            .storage()
+            .instance()
+            .has(&symbol_short!("oracle"))
+        {
+            return Err(OracleError::AlreadyInitialized);
+        }
+
+        oracle_address.require_auth();
         env.storage()
             .instance()
             .set(&symbol_short!("oracle"), &oracle_address);
         env.storage()
             .instance()
             .set(&symbol_short!("max_age"), &max_age_secs);
+        Ok(())
     }
 
     /// Get the current oracle address
@@ -260,6 +278,7 @@ mod tests {
     #[test]
     fn test_oracle_init() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle_id = env.register(MockOracle, ());
         let client = OracleConsumerClient::new(&env, &consumer_id);
@@ -271,8 +290,39 @@ mod tests {
     }
 
     #[test]
+    fn test_oracle_init_cannot_be_called_twice() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let consumer_id = env.register(OracleConsumer, ());
+        let oracle1_id = env.register(MockOracle, ());
+        let oracle2_id = env.register(MockOracle, ());
+        let client = OracleConsumerClient::new(&env, &consumer_id);
+
+        client.init(&oracle1_id, &3600);
+
+        assert_eq!(
+            client.try_init(&oracle2_id, &7200),
+            Err(Ok(OracleError::AlreadyInitialized))
+        );
+        assert_eq!(client.get_oracle(), oracle1_id);
+        assert_eq!(client.get_max_age(), 3600);
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_oracle_init_requires_oracle_auth() {
+        let env = Env::default();
+        let consumer_id = env.register(OracleConsumer, ());
+        let oracle_id = env.register(MockOracle, ());
+        let client = OracleConsumerClient::new(&env, &consumer_id);
+
+        client.init(&oracle_id, &3600);
+    }
+
+    #[test]
     fn test_get_price() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle_id = env.register(MockOracle, ());
         let client = OracleConsumerClient::new(&env, &consumer_id);
@@ -289,6 +339,7 @@ mod tests {
     #[test]
     fn test_get_price_data() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle_id = env.register(MockOracle, ());
         let client = OracleConsumerClient::new(&env, &consumer_id);
@@ -304,6 +355,7 @@ mod tests {
     #[test]
     fn test_calculate_value() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle_id = env.register(MockOracle, ());
         let client = OracleConsumerClient::new(&env, &consumer_id);
@@ -322,6 +374,7 @@ mod tests {
     #[test]
     fn test_get_prices_multiple() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle_id = env.register(MockOracle, ());
         let client = OracleConsumerClient::new(&env, &consumer_id);
@@ -345,6 +398,7 @@ mod tests {
     #[test]
     fn test_set_oracle() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle1_id = env.register(MockOracle, ());
         let oracle2_id = env.register(MockOracle, ());
@@ -360,6 +414,7 @@ mod tests {
     #[test]
     fn test_set_max_age() {
         let env = Env::default();
+        env.mock_all_auths();
         let consumer_id = env.register(OracleConsumer, ());
         let oracle_id = env.register(MockOracle, ());
         let client = OracleConsumerClient::new(&env, &consumer_id);

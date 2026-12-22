@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #![no_std]
 
 use soroban_sdk::{
@@ -106,7 +107,7 @@ mod tests {
 
     mod child_wasm {
         soroban_sdk::contractimport!(
-            file = "child/target/wasm32-unknown-unknown/release/contract_factory_child.wasm"
+            file = "child/target/wasm32v1-none/release/contract_factory_child.wasm"
         );
     }
 

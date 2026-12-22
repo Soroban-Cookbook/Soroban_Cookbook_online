@@ -12,6 +12,7 @@ members = [
     "cross-contract",
     "crowdfund",
     "custom-account",
+    "custom-types",
     "dutch-auction",
     "emergency-stop",
     "error-handling",
@@ -25,13 +26,17 @@ members = [
     "htlc-swap",
     "lending",
     "marketplace",
+    "merkle-proof",
+    "nft",
     "multi-token-vault",
+    "multisig-timelock-upgrade",
     "multisig-wallet",
     "oracle-consumer",
     "pagination",
     "pausable-token",
     "payment-splitter",
     "price-oracle",
+    "randomness",
     "rate-limit",
     "reentrancy-guard",
     "refundable-deposit",
@@ -39,6 +44,7 @@ members = [
     "sac-client",
     "simple-dao",
     "simple-voting",
+    "single-range-clmm",
     "soulbound-token",
     "staking",
     "storage-ttl",
@@ -52,17 +58,18 @@ members = [
     "ttl-bumper",
     "twap-helper",
     "upgradeable",
+    "royalty-splitter",
 ]
 resolver = "2"
 
 [workspace.dependencies]
-soroban-sdk = { version = "27.0.3", features = ["testutils"] }
+soroban-sdk = { version = "28.0.0", features = ["testutils"] }
 
 # The release profile is declared once at the workspace root so it applies to
 # every example contract. Per-package `[profile.release]` tables are silently
 # ignored by Cargo, which would otherwise fall back to the size-inefficient
 # default profile. These size-oriented settings produce small, stripped
-# binaries: `-Oz` code, debug symbols removed, and `panic = "abort"` (panicking
+# binaries: `-OzZ` code, debug symbols removed, and `panic = "abort"` (panicking
 # contracts are rejected on-chain, so an aborting binary is smaller and safer).
 [profile.release]
 opt-level = "z"

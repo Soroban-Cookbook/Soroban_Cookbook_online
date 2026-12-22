@@ -34,7 +34,6 @@ representative of the project.
 | **Community member** | Anyone participating | Follow the CoC; report issues in good faith |
 | **Moderator** | Trusted community leaders (maintainers + designated Discord/GitHub mods) | First response, warnings, mutes/timeouts, content removal, triage |
 | **Maintainer / admin** | Repo owners and project leads | Escalations, bans, policy changes, public statements |
-| **Security contact** | Via GitHub Security Advisories | Vulnerability reports only — see [`SECURITY.md`](./SECURITY.md) |
 
 Moderators act under the Enforcement Responsibilities in
 [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md). When in doubt, prefer a private
@@ -60,9 +59,6 @@ Enforce the full CoC. Channel-specific examples:
 - Sustained spam, brigading, or derailing support threads
 - Impersonating maintainers, Stellar, or other projects
 
-Security reports belong in **GitHub Security Advisories**, not public issues or
-Discord.
-
 ---
 
 ## Reporting
@@ -74,7 +70,6 @@ Anyone can report a concern.
 | Public CoC issue (GitHub) | Flag the comment / open a private maintainer contact via GitHub, or email maintainers if published on the org profile |
 | Discord | Use Discord’s report flow **and** ping/DM a listed moderator; do not pile on in-channel |
 | Urgent safety / illegal content | Platform report first (GitHub / Discord Trust & Safety), then notify a maintainer |
-| Security vulnerability | [GitHub Security Advisories](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/security/advisories) — see `SECURITY.md` |
 
 Reporters should include: link or screenshot, approximate time (UTC), channel,
 handles involved, and whether they need confidentiality. Moderators **must**

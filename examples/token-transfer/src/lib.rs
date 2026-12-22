@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #![no_std]
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, symbol_short, Address, Env, String, Symbol,
@@ -149,8 +150,14 @@ impl TokenTransfer {
 
         // Update the allowance in persistent storage
         env.storage().persistent().set(&key, &amount);
-        let key = DataKey::Allowance(owner, spender);
-        env.storage().persistent().set(&key, &AllowanceData { amount, expiration: u64::MAX });
+        let key = DataKey::Allowance(owner.clone(), spender.clone());
+        env.storage().persistent().set(
+            &key,
+            &AllowanceData {
+                amount,
+                expiration: u64::MAX,
+            },
+        );
 
         env.events()
             .publish((symbol_short!("approve"), owner, spender), amount);
@@ -172,13 +179,13 @@ impl TokenTransfer {
             return Err(Error::InvalidAmount);
         }
 
-        let key = DataKey::Allowance(owner, spender);
-        env.storage().persistent().set(&key, &AllowanceData { amount, expiration });
+        let key = DataKey::Allowance(owner.clone(), spender.clone());
+        env.storage()
+            .persistent()
+            .set(&key, &AllowanceData { amount, expiration });
 
         // Emit an event for the approval
         env.events().publish(
-            (symbol_short!("approve"), owner, spender),
-            amount,
             (symbol_short!("approve"), owner.clone(), spender.clone()),
             (amount, expiration),
         );
@@ -189,7 +196,14 @@ impl TokenTransfer {
     /// Get the allowance that spender can spend on behalf of owner.
     pub fn allowance(env: Env, owner: Address, spender: Address) -> i128 {
         let key = DataKey::Allowance(owner, spender);
-        let allowance_data: AllowanceData = env.storage().persistent().get(&key).unwrap_or(AllowanceData { amount: 0, expiration: 0 });
+        let allowance_data: AllowanceData =
+            env.storage()
+                .persistent()
+                .get(&key)
+                .unwrap_or(AllowanceData {
+                    amount: 0,
+                    expiration: 0,
+                });
         allowance_data.amount
     }
 
@@ -199,9 +213,6 @@ impl TokenTransfer {
         env.storage().persistent().get(&key).unwrap_or(0)
     }
 
-    /// Return the token name.
-    pub fn name(env: Env) -> String {
-        env.storage().persistent().get(&DataKey::Name).unwrap()
     /// Return the token name. Panics if the token is not initialised (these
     /// metadata fields are only written by `initialize`).
     pub fn name(env: Env) -> String {
@@ -213,7 +224,6 @@ impl TokenTransfer {
 
     /// Return the token symbol. Panics if the token is not initialised.
     pub fn symbol(env: Env) -> String {
-        env.storage().persistent().get(&DataKey::Symbol).unwrap()
         match env.storage().persistent().get(&DataKey::Symbol) {
             Some(symbol) => symbol,
             None => panic!("token-transfer: token not initialised (no symbol)"),
@@ -223,7 +233,6 @@ impl TokenTransfer {
     /// Return the number of decimals used by the token. Panics if the token is
     /// not initialised.
     pub fn decimals(env: Env) -> u32 {
-        env.storage().persistent().get(&DataKey::Decimals).unwrap()
         match env.storage().persistent().get(&DataKey::Decimals) {
             Some(decimals) => decimals,
             None => panic!("token-transfer: token not initialised (no decimals)"),
@@ -260,10 +269,14 @@ impl TokenTransfer {
 
         // Check allowance
         let allowance_key = DataKey::Allowance(from.clone(), spender.clone());
-        let allowance_data: AllowanceData = env.storage()
+        let allowance_data: AllowanceData = env
+            .storage()
             .persistent()
             .get(&allowance_key)
-            .unwrap_or(AllowanceData { amount: 0, expiration: 0 });
+            .unwrap_or(AllowanceData {
+                amount: 0,
+                expiration: 0,
+            });
         let current_allowance = allowance_data.amount;
         let expiration = allowance_data.expiration;
 
@@ -285,9 +298,13 @@ impl TokenTransfer {
         }
 
         // Update allowance
-        env.storage()
-            .persistent()
-            .set(&allowance_key, &AllowanceData { amount: current_allowance - amount, expiration });
+        env.storage().persistent().set(
+            &allowance_key,
+            &AllowanceData {
+                amount: current_allowance - amount,
+                expiration,
+            },
+        );
 
         // Update balances
         let to_key = DataKey::Balance(to.clone());
@@ -312,7 +329,7 @@ impl TokenTransfer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soroban_sdk::testutils::{Address as _, Events as _};
+    use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
     use soroban_sdk::Env;
 
     fn setup() -> (Env, soroban_sdk::Address, TokenTransferClient<'static>) {
@@ -506,6 +523,55 @@ mod tests {
 
         client.approve(&alice, &bob, &0);
         assert_eq!(client.allowance(&alice, &bob), 0);
+    }
+
+    #[test]
+    fn test_approve_with_expiration_rules() {
+        let (env, _, client) = setup();
+        let alice = Address::generate(&env);
+        let bob = Address::generate(&env);
+        let charlie = Address::generate(&env);
+
+        client.mint(&alice, &1000);
+
+        let expiry: u64 = 1000;
+        // Approve bob with expiration at timestamp 1000
+        client.approve_with_expiration(&alice, &bob, &500, &expiry);
+        assert_eq!(client.allowance(&alice, &bob), 500);
+
+        // Before expiry: ledger timestamp = expiry - 1 (e.g. 999)
+        env.ledger().with_mut(|li| {
+            li.timestamp = expiry - 1;
+        });
+
+        // Allowance works before the expiry ledger time
+        client.transfer_from(&bob, &alice, &charlie, &200);
+        assert_eq!(client.balance(&charlie), 200);
+        assert_eq!(client.balance(&alice), 800);
+        assert_eq!(client.allowance(&alice, &bob), 300);
+
+        // At expiry: ledger timestamp = expiry (1000)
+        env.ledger().with_mut(|li| {
+            li.timestamp = expiry;
+        });
+
+        // Allowance fails at the expiry ledger time, returning contract error InsufficientAllowance
+        let result_at_expiry = client.try_transfer_from(&bob, &alice, &charlie, &100);
+        assert_eq!(result_at_expiry, Err(Ok(Error::InsufficientAllowance)));
+
+        // After expiry: ledger timestamp = expiry + 10 (1010)
+        env.ledger().with_mut(|li| {
+            li.timestamp = expiry + 10;
+        });
+
+        // Allowance fails after the expiry ledger time as well
+        let result_after_expiry = client.try_transfer_from(&bob, &alice, &charlie, &100);
+        assert_eq!(result_after_expiry, Err(Ok(Error::InsufficientAllowance)));
+
+        // Balances and remaining allowance remain unchanged after failed attempts
+        assert_eq!(client.balance(&charlie), 200);
+        assert_eq!(client.balance(&alice), 800);
+        assert_eq!(client.allowance(&alice, &bob), 300);
     }
 
     #[test]
@@ -721,19 +787,6 @@ mod tests {
         let bob = Address::generate(&env);
 
         client.mint(&alice, &1000);
-        let before = env.events().all().len();
-        client.transfer(&alice, &bob, &400).unwrap();
-
-        let events = env.events().all();
-        assert!(events.len() > before);
-        let transferred: Vec<_> = events
-            .iter()
-            .filter(|e| {
-                e.1.iter()
-                    .any(|v| *v == Val::from(symbol_short!("transfer")))
-            })
-            .collect();
-        assert_eq!(transferred.len(), 1);
         client.transfer(&alice, &bob, &400);
 
         // `.all()` exposes only the most recent invocation's events.

@@ -1,13 +1,21 @@
-//! Example crate demonstrating #[contracttype] enums, structs, and storage round‑trip.
+// SPDX-License-Identifier: MIT
 
-use soroban_sdk::{contracttype, Env, Address, Symbol, Bytes, vec, Vec, Symbol, EnvVal, Storage, Panic};
+//! Example crate demonstrating `#[contracttype`] enums, structs, and storage
+//! round-trips — how to model rich domain data and persist it in contract
+//! storage without losing type information.
+
+#![no_std]
+
+use soroban_sdk::{
+    contract, contracterror, contractimpl, contracttype, Address, Env, Symbol, TryFromVal, Val,
+};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MyEnum {
     VariantA,
     VariantB(u32),
-    VariantC { name: Symbol, amount: i128 },
+    VariantC(Symbol, i128),
 }
 
 #[contracttype]
@@ -28,29 +36,59 @@ pub enum DataKey {
     MyEnum(u32),
 }
 
-/// Write a `MyStruct` to storage.
-pub fn put_struct(env: &Env, key: u32, s: MyStruct) {
-    env.storage().persistent().set(&DataKey::MyStruct(key), &s);
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Error {
+    /// No value is stored at the requested key.
+    MissingValue = 1,
+    /// A value is stored at the key, but it is not the requested type.
+    TypeMismatch = 2,
 }
 
-/// Read a `MyStruct` from storage.
-pub fn get_struct(env: &Env, key: u32) -> MyStruct {
-    env.storage().persistent().get(&DataKey::MyStruct(key)).unwrap()
-}
+#[contract]
+pub struct CustomTypes;
 
-/// Write a `MyEnum` to storage.
-pub fn put_enum(env: &Env, key: u32, e: MyEnum) {
-    env.storage().persistent().set(&DataKey::MyEnum(key), &e);
-}
+#[contractimpl]
+impl CustomTypes {
+    /// Write a `MyStruct` to storage.
+    pub fn put_struct(env: Env, key: u32, s: MyStruct) {
+        env.storage().persistent().set(&DataKey::MyStruct(key), &s);
+    }
 
-/// Read a `MyEnum` from storage.
-pub fn get_enum(env: &Env, key: u32) -> MyEnum {
-    env.storage().persistent().get(&DataKey::MyEnum(key)).unwrap()
-}
+    /// Read a `MyStruct` from storage.
+    pub fn get_struct(env: Env, key: u32) -> Result<MyStruct, Error> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::MyStruct(key))
+            .ok_or(Error::MissingValue)
+    }
 
-/// Function that deliberately panics when trying to read the wrong type.
-pub fn panic_on_bad_type(env: &Env, key: u32) {
-    // Attempt to read a MyStruct as a MyEnum – this will panic.
-    let _bad: MyEnum = env.storage().persistent().get(&DataKey::MyStruct(key)).unwrap();
-    // The line above should panic because the stored type does not match.
+    /// Write a `MyEnum` to storage.
+    pub fn put_enum(env: Env, key: u32, e: MyEnum) {
+        env.storage().persistent().set(&DataKey::MyEnum(key), &e);
+    }
+
+    /// Read a `MyEnum` from storage.
+    pub fn get_enum(env: Env, key: u32) -> Result<MyEnum, Error> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::MyEnum(key))
+            .ok_or(Error::MissingValue)
+    }
+
+    /// Read a slot that was written as a `MyStruct` back as a `MyEnum`.
+    ///
+    /// The stored value is fetched as a raw [`Val`] and converted explicitly,
+    /// so a type mismatch surfaces as the contract error
+    /// [`Error::TypeMismatch`] instead of panicking inside the storage getter.
+    pub fn panic_on_bad_type(env: Env, key: u32) -> Result<(), Error> {
+        let raw: Val = env
+            .storage()
+            .persistent()
+            .get(&DataKey::MyStruct(key))
+            .ok_or(Error::MissingValue)?;
+        MyEnum::try_from_val(&env, &raw).map_err(|_| Error::TypeMismatch)?;
+        Ok(())
+    }
 }

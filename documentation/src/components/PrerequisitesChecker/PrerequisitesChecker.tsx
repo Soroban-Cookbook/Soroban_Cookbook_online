@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import clsx from 'clsx';
 import styles from './PrerequisitesChecker.module.css';
 
@@ -15,21 +15,24 @@ export const DEFAULT_PREREQUISITES: PrerequisiteItem[] = [
   {
     id: 'rust',
     name: 'Rust (stable)',
-    description: 'Rust compiler and Cargo package manager for smart contract development. This cookbook has no rust-toolchain.toml; CI uses stable.',
+    description:
+      'Rust compiler and Cargo package manager for smart contract development. This cookbook has no rust-toolchain.toml; CI uses stable.',
     verifyCommand: 'rustc --version && cargo --version',
     guideUrl: '/docs/getting-started/setup#1-install-rust',
   },
   {
     id: 'stellar-cli',
     name: 'Stellar CLI',
-    description: 'Command-line tool to build, simulate, and deploy Soroban contracts (`stellar`). Replaces the older `soroban` binary name.',
+    description:
+      'Command-line tool to build, simulate, and deploy Soroban contracts (`stellar`). Replaces the older `soroban` binary name.',
     verifyCommand: 'stellar --version',
     guideUrl: '/docs/getting-started/setup#2-install-stellar-cli',
   },
   {
     id: 'wasm-target',
     name: 'WASM Target (wasm32-unknown-unknown)',
-    description: 'WebAssembly target used by this repository examples, CI, and scripts/test-examples.sh.',
+    description:
+      'WebAssembly target used by this repository examples, CI, and scripts/test-examples.sh.',
     verifyCommand: 'rustup target list --installed',
     guideUrl: '/docs/getting-started/setup#3-add-the-wasm-target-required',
   },
@@ -43,7 +46,8 @@ export const DEFAULT_PREREQUISITES: PrerequisiteItem[] = [
   {
     id: 'code-editor',
     name: 'Code Editor (VS Code / rust-analyzer)',
-    description: 'Editor configured with rust-analyzer. Link examples/Cargo.toml when opening this repository.',
+    description:
+      'Editor configured with rust-analyzer. Link examples/Cargo.toml when opening this repository.',
     optional: true,
   },
 ];
@@ -65,6 +69,16 @@ export function PrerequisitesChecker({
 }: PrerequisitesCheckerProps) {
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (copiedTimeoutRef.current) {
+        clearTimeout(copiedTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -93,7 +107,10 @@ export function PrerequisitesChecker({
     if (!command) return;
     navigator.clipboard.writeText(command).then(() => {
       setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
+      if (copiedTimeoutRef.current) {
+        clearTimeout(copiedTimeoutRef.current);
+      }
+      copiedTimeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
     });
   };
 

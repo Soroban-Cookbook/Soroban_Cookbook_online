@@ -1,0 +1,11 @@
+title = "Soroban Cookbook gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated preview builds and documentation placeholders, not real secrets"
+paths = [
+  '''^pr-preview/''',
+  '''^documentation/docs/getting-started/python-sdk\.md$''',
+]

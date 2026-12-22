@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 #![no_std]
 
 use soroban_sdk::{
@@ -84,11 +86,7 @@ impl PriceOracle {
     /// * `admin` – address that is authorised to publish prices
     pub fn init(env: Env, admin: Address) {
         // Prevent re-initialisation.
-        if env
-            .storage()
-            .instance()
-            .has(&DataKey::Admin)
-        {
+        if env.storage().instance().has(&DataKey::Admin) {
             panic!("already initialized");
         }
         env.storage().instance().set(&DataKey::Admin, &admin);
@@ -407,8 +405,8 @@ mod tests {
         let data = client.get_price(&asset);
         assert_eq!(data.len(), 3);
         assert_eq!(data.get_unchecked(0), 2_000_000_000_i128); // price
-        assert_eq!(data.get_unchecked(1), 6_i128);              // decimals
-        // timestamp ≥ 0 (just verify it's plausible)
+        assert_eq!(data.get_unchecked(1), 6_i128); // decimals
+                                                   // timestamp ≥ 0 (just verify it's plausible)
         assert!(data.get_unchecked(2) >= 0);
     }
 
@@ -444,6 +442,32 @@ mod tests {
         // max_age = 3600 s → price is now 7200 s old → stale.
         let result = client.try_get_price_checked(&asset, &3600_u64);
         assert_eq!(result, Err(Ok(OracleError::StalePrice)));
+    }
+
+    #[test]
+    fn test_get_price_checked_rejects_stale_and_non_admin_cannot_set_price() {
+        let (env, _, client) = setup();
+        let asset = Symbol::new(&env, "USD");
+
+        // Admin publishes a price at t = 0.
+        client.set_price(&asset, &1_000_000_i128, &6);
+
+        // Advance ledger by 7 200 seconds (2 hours).
+        env.ledger().with_mut(|info| {
+            info.timestamp += 7_200;
+        });
+
+        // Stale timestamp must be rejected with a contract error (not unwrap).
+        let result = client.try_get_price_checked(&asset, &3600_u64);
+        assert_eq!(result, Err(Ok(OracleError::StalePrice)));
+
+        // A non-admin must not be able to set_price.
+        let non_admin = Address::generate(&env);
+        let result = client
+            .mock_auths(&[])
+            .try_set_price(&asset, &2_000_000_i128, &6);
+        assert!(result.is_err());
+        let _ = non_admin;
     }
 
     #[test]

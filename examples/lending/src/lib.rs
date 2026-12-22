@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: MIT
+
 //! # Lending Pool (simplified, NOT production-ready)
+//!
+//! Origin: Original example developed for Soroban Cookbook.
 //!
 //! A minimal collateralized lending protocol: one collateral token, one debt
 //! token, and a price oracle. Users deposit collateral, borrow debt against
@@ -209,10 +213,7 @@ impl LendingPool {
         collateral.transfer(&user, &env.current_contract_address(), &amount);
 
         let mut pos = Self::load_position(&env, &user);
-        pos.collateral = pos
-            .collateral
-            .checked_add(amount)
-            .ok_or(Error::Overflow)?;
+        pos.collateral = pos.collateral.checked_add(amount).ok_or(Error::Overflow)?;
         Self::save_position(&env, &user, &pos);
 
         let total = Self::total_collateral(env.clone());
@@ -244,10 +245,7 @@ impl LendingPool {
         // debt-token units — oracle_price un-scales it)
         // max_debt_value   = collateral_value * max_ltv_bps / 10_000
         // Chain checked multiplications; each can overflow independently.
-        let collateral_value = pos
-            .collateral
-            .checked_mul(price)
-            .ok_or(Error::Overflow)?;
+        let collateral_value = pos.collateral.checked_mul(price).ok_or(Error::Overflow)?;
         let max_ltv_bps: u32 = env
             .storage()
             .instance()
@@ -330,13 +328,8 @@ impl LendingPool {
             return Err(Error::InvalidAmount);
         }
 
-        let new_collateral = pos
-            .collateral
-            .checked_sub(amount)
-            .ok_or(Error::Overflow)?;
-        let collateral_value = new_collateral
-            .checked_mul(price)
-            .ok_or(Error::Overflow)?;
+        let new_collateral = pos.collateral.checked_sub(amount).ok_or(Error::Overflow)?;
+        let collateral_value = new_collateral.checked_mul(price).ok_or(Error::Overflow)?;
         let max_ltv_bps: u32 = env
             .storage()
             .instance()
@@ -396,10 +389,7 @@ impl LendingPool {
         // like borrow/withdraw compare `debt` against a collateral-derived
         // cap) must exceed collateral_value * threshold. `collateral_value`
         // is in raw debt-token units because `price` is un-scaled.
-        let collateral_value = pos
-            .collateral
-            .checked_mul(price)
-            .ok_or(Error::Overflow)?;
+        let collateral_value = pos.collateral.checked_mul(price).ok_or(Error::Overflow)?;
         let threshold_bps: u32 = env
             .storage()
             .instance()
@@ -450,13 +440,14 @@ impl LendingPool {
         Self::save_position(
             &env,
             &user,
-            &Position { collateral: new_collateral, debt: new_debt },
+            &Position {
+                collateral: new_collateral,
+                debt: new_debt,
+            },
         );
 
         let total = Self::total_collateral(env.clone());
-        let new_total = total
-            .checked_sub(collateral_due)
-            .ok_or(Error::Overflow)?;
+        let new_total = total.checked_sub(collateral_due).ok_or(Error::Overflow)?;
         env.storage()
             .instance()
             .set(&DataKey::TotalCollateral, &new_total);
@@ -468,7 +459,11 @@ impl LendingPool {
             .set(&DataKey::TotalDebt, &new_total_debt);
 
         let collateral = token::Client::new(&env, &Self::collateral_token(&env)?);
-        collateral.transfer(&env.current_contract_address(), &liquidator, &collateral_due);
+        collateral.transfer(
+            &env.current_contract_address(),
+            &liquidator,
+            &collateral_due,
+        );
 
         Ok(())
     }
@@ -552,7 +547,10 @@ impl LendingPool {
         env.storage()
             .persistent()
             .get(&DataKey::Position(user.clone()))
-            .unwrap_or(Position { collateral: 0, debt: 0 })
+            .unwrap_or(Position {
+                collateral: 0,
+                debt: 0,
+            })
     }
 
     fn save_position(env: &Env, user: &Address, pos: &Position) {
@@ -643,7 +641,7 @@ mod tests {
 
     fn set_ledger_timestamp(env: &Env, timestamp: u64) {
         env.ledger().set(LedgerInfo {
-            protocol_version: 27,
+            protocol_version: 28,
             sequence_number: env.ledger().sequence(),
             timestamp,
             network_id: Default::default(),
@@ -674,7 +672,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
         env.ledger().set(LedgerInfo {
-            protocol_version: 27,
+            protocol_version: 28,
             sequence_number: 1,
             timestamp: T0,
             network_id: Default::default(),
@@ -1083,6 +1081,38 @@ mod tests {
         assert_eq!(fx.coll.balance(&fx.liquidator), 735);
         assert_eq!(fx.client.total_collateral(), 265);
         assert_eq!(fx.client.total_debt(), 0);
+    }
+
+    #[test]
+    fn test_liquidate_succeeds_only_for_undercollateralized_position() {
+        let fx = setup();
+
+        fx.client.deposit(&fx.user, &1_000);
+        fx.client.borrow(&fx.user, &700);
+        fx.debt_tok.transfer(&fx.user, &fx.liquidator, &700);
+
+        assert_eq!(
+            fx.client.try_liquidate(&fx.user, &fx.liquidator, &700),
+            Err(Ok(Error::PositionHealthy))
+        );
+        assert_eq!(
+            fx.client.position(&fx.user),
+            Position {
+                collateral: 1_000,
+                debt: 700,
+            }
+        );
+
+        MockOracleClient::new(&fx.env, &fx.oracle_id).set_price(&800_000);
+        fx.client.liquidate(&fx.user, &fx.liquidator, &700);
+
+        assert_eq!(
+            fx.client.position(&fx.user),
+            Position {
+                collateral: 265,
+                debt: 0,
+            }
+        );
     }
 
     #[test]

@@ -25,6 +25,11 @@ export function extractYouTubeId(url: string): string | null {
 
     // youtube.com or www.youtube.com
     if (hostname.includes('youtube.com')) {
+      // Embed URLs: youtube.com/embed/<id>
+      const embedMatch = urlObj.pathname.match(/^\/embed\/([^/?#]+)/);
+      if (embedMatch) {
+        return embedMatch[1];
+      }
       const videoId = urlObj.searchParams.get('v');
       return videoId;
     }
@@ -61,11 +66,11 @@ export function extractVimeoId(url: string): string | null {
 
     const urlObj = new URL(url);
 
-    // vimeo.com or www.vimeo.com
+    // vimeo.com, www.vimeo.com or player.vimeo.com (/video/<id> embeds)
     if (urlObj.hostname.includes('vimeo.com')) {
       const pathParts = urlObj.pathname.split('/').filter((p) => p);
-      const videoId = pathParts[0];
-      return /^\d+$/.test(videoId) ? videoId : null;
+      const videoId = pathParts.find((part) => /^\d+$/.test(part));
+      return videoId ?? null;
     }
 
     return null;
@@ -96,12 +101,34 @@ export function detectProvider(url: string): VideoProvider | null {
   return null;
 }
 
+/** Origins/paths an iframe src is allowed to point at. */
+export const ALLOWED_EMBED_PREFIXES = [
+  'https://www.youtube-nocookie.com/embed/',
+  'https://player.vimeo.com/video/',
+] as const;
+
+/** True only if the URL parses and starts with an allowlisted embed prefix. */
+export function isAllowedEmbedUrl(embedUrl: string): boolean {
+  try {
+    const u = new URL(embedUrl);
+    return (
+      u.protocol === 'https:' &&
+      !u.username &&
+      !u.password &&
+      ALLOWED_EMBED_PREFIXES.some((prefix) => u.href.startsWith(prefix)) &&
+      /^\/(embed|video)\/[A-Za-z0-9_-]+$/.test(u.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Get embed URL for the video provider
  */
 export function getEmbedUrl(provider: VideoProvider, videoId: string): string {
   if (provider === 'youtube') {
-    return `https://www.youtube.com/embed/${videoId}`;
+    return `https://www.youtube-nocookie.com/embed/${videoId}`;
   } else if (provider === 'vimeo') {
     return `https://player.vimeo.com/video/${videoId}`;
   }
@@ -127,7 +154,7 @@ export function parseVideoUrl(url: string, provider?: VideoProvider): VideoMetad
     videoId = extractVimeoId(url);
   }
 
-  if (!videoId) {
+  if (!videoId || !/^[A-Za-z0-9_-]+$/.test(videoId)) {
     return null;
   }
 

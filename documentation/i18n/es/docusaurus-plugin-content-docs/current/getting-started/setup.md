@@ -1,24 +1,48 @@
 ---
 time: 5
-sidebar_position: 1
+sidebar_position: 0
 title: Configuración del entorno
-description: Configura tu entorno de desarrollo de Soroban — instala Rust, el CLI de Soroban y configura tu sistema para el desarrollo de contratos inteligentes.
+description: "Configure su entorno de desarrollo Soroban: instale Rust, Stellar CLI, el objetivo WASM y rust-analyzer."
 ---
 
+Para obtener instrucciones específicas de la plataforma, consulte [Linux](./setup-linux), [macOS](./setup-macos) o [Windows](./setup-windows). Una vez instaladas las herramientas, compile con [Creación y compilación](./building-and-compilation).
 # Configuración del entorno
 
-Para instrucciones específicas por plataforma, consulta [Configuración en Linux](/docs/getting-started/setup-linux) o [Configuración en Windows](/docs/getting-started/setup-windows).
+Para obtener instrucciones específicas de la plataforma, consulte [Configuración del entorno macOS](/docs/getting-started/setup-macos), [Configuración del entorno Linux](/docs/getting-started/setup-linux) o [Configuración del entorno Windows](/docs/getting-started/setup-windows). Si está actualizando desde herramientas anteriores, consulte la [Guía de migración Stellar CLI](./stellar-cli-migration).
+
+<PrerequisitesChecker />
 
 ## Requisitos previos
 
-Antes de comenzar, asegúrate de tener:
+Antes de comenzar, asegúrese de tener:
+
+- **Rust** — última cadena de herramientas **estable** a través de [rustup](https://www.rust-lang.org/tools/install)
+- **Stellar CLI** (`stellar`): interfaz de línea de comandos para la creación e implementación de contratos
+- **wasm32-unknown-unknown** — Objetivo WASM utilizado por este repositorio
+- **Editor de código** — VS Code u otro editor con rust-analyzer
+- **Git** — control de versiones
+
+## Cadena de herramientas del repositorio
+
+Este repositorio **actualmente no incluye** un archivo `rust-toolchain` o `rust-toolchain.toml`. CI instala Rust **estable** más `wasm32-unknown-unknown` (ver `.github/workflows/ci.yml`). Ejemplo crates utiliza la edición **2021** y **soroban-sdk 27.0.3**. Utilice rustup estable; no agregue un pin de la cadena de herramientas a menos que los mantenedores agreguen uno al repositorio.
+
+## Descripción general de la instalación
 
 - **Rust** - Última versión estable
-- **CLI de Soroban** - Interfaz de línea de comandos para Soroban
-- **Editor de código** - VS Code o tu editor preferido
+- **Stellar CLI**: interfaz de línea de comandos para contratos inteligentes Stellar y Soroban
+- **Editor de código** - VS Code o su editor preferido
 - **Git** - Control de versiones
 
-## Pasos de instalación
+Estos comandos tienen la misma idea en todos los sistemas operativos. Siga la guía del sistema operativo para administradores de paquetes y los detalles de PATH.
+
+## Claves y seguridad de la red
+
+La instalación de las herramientas es segura. El riesgo comienza en el momento en que agrega una identidad, apunta a un punto final RPC o implementa:
+
+- **No confirme ni pegue secretos.** Mantenga las claves secretas y las frases iniciales de `S…` fuera de los archivos fuente, confirmaciones, solicitudes de extracción, problemas, capturas de pantalla y el historial de shell. Prefiere identidades con nombre (`stellar keys generate <name> --secure-store`) o una extensión de billetera como Freighter: los comandos hacen referencia a la identidad *nombre*, no a la clave en sí.
+- **Testnet primero, mainnet al final.** Testnet XLM es gratuito y desechable; mainnet es permanente, cuesta XLM real y no se puede deshacer. Los puntos finales RPC públicos o de terceros son una conveniencia, no un sustituto del manejo cuidadoso de las claves y un runbook operativo.
+
+Consulte [Seguridad API](./api-security) para mantener los secretos fuera de las interfaces y [Implementar en Mainnet](./deploy-mainnet) para obtener la lista de verificación completa previa a la implementación.
 
 ### 1. Instalar Rust
 
@@ -26,92 +50,170 @@ Antes de comenzar, asegúrate de tener:
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-Verifica la instalación:
+Verificar:
 
 ```bash
 rustc --version
 cargo --version
 ```
 
-### 2. Instalar el CLI de Soroban
+### 2. Instalar Stellar CLI
+
+Instale el Stellar CLI oficial con funciones de optimización Wasm integradas:
 
 ```bash
-cargo install --locked soroban-cli
+cargo install --locked stellar-cli --features opt
 ```
 
-Verifica la instalación:
+Verificar:
 
 ```bash
-soroban --version
+stellar --version
 ```
 
-### 3. Configurar el objetivo WebAssembly
+Se reemplaza el nombre anterior `soroban` CLI. **`soroban contract build` ahora es `stellar contract build`.**
 
-Agrega el objetivo WebAssembly:
+### 3. Agregue el objetivo WASM (obligatorio)
+
+Ejemplos de libros de cocina, CI y `scripts/test-examples.sh` compilados para `wasm32-unknown-unknown`. Instálelo explícitamente:
 
 ```bash
 rustup target add wasm32-unknown-unknown
 ```
 
-## Verifica tu configuración
-
-Prueba tu entorno con:
+Verifique (la misma verificación en Linux, macOS y Windows):
 
 ```bash
-soroban --help
+rustup target list --installed
 ```
 
-Deberías ver la ayuda del CLI de Soroban.
+La lista **debe** incluir `wasm32-unknown-unknown`. El catálogo completo también muestra la bandera:
+
+```bash
+rustup target list
+```
+
+Busque `wasm32-unknown-unknown (installed)`.
+estelar --ayuda
+
+```
+
+You should see the Stellar CLI help output with contract, keys, network, and account subcommands.
+
+## rust-analyzer
+
+Install the [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) extension (VS Code / compatible editors). CodeLLDB is optional for debugging.
+
+This repo's Rust **workspace** is `examples/Cargo.toml`, not the git root. If you open the whole cookbook, link that workspace so rust-analyzer can resolve `soroban_sdk`:
+1. [Cree su primer contrato](./first-contract)
+2. [Revise las herramientas de desarrollo](./development-tools)
+3. [Aprenda los conceptos básicos](../concepts/overview)
+4. [Explore los patrones](../patterns/overview)
+
+```json
+{
+  "rust-analyzer.linkedProjects": ["ejemplos/Cargo.toml"]
+}
+```
+
+Confirme que el servidor de lenguaje carga sin errores `can't find crate` y luego ejecute `cargo test --package hello-world` desde `examples/`.
+
+## Verify your setup
+
+```bash
+rustc --version
+cargo --version
+stellar --version
+rustup target list --installed
+estelar --ayuda
+```
+
+Debería ver la salida de versión y `wasm32-unknown-unknown` entre los objetivos instalados.
 
 ## Próximos pasos
 
-Ahora que tu entorno está listo:
+1. [Create your first contract](./first-contract) — `examples/hello-world`
+2. [Building and Compilation](./building-and-compilation)
+3. [Development Tools](./development-tools) — rust-analyzer and Stellar CLI
+4. [Learn core concepts](../concepts/overview)
+5. [Explore patterns](../patterns/overview)
 
-1. [Crea tu primer contrato](./first-contract.md)
-2. [Aprende conceptos fundamentales](../concepts/overview)
-3. [Explora patrones](../patterns/overview)
+## Troubleshooting
 
-## Solución de problemas
+**Rust installation fails:**
 
-### Problemas comunes
+- Check your internet connection
+- Ensure you have write permissions
+- Try manual installation from [rust-lang.org](https://www.rust-lang.org/tools/install)
 
-**La instalación de Rust falla:**
+**`stellar` not found:**
 
-- Verifica tu conexión a internet
-- Asegúrate de tener permisos de escritura
-- Intenta la instalación manual desde [rust-lang.org](https://www.rust-lang.org/tools/install)
+- Restart your terminal after installation
+- Ensure `$HOME/.cargo/bin` (or `%USERPROFILE%\.cargo\bin` on Windows) is on `PATH`
+  **Stellar CLI not found:**
 
-**No se encuentra el CLI de Soroban:**
+- Restart your terminal after installation
+- Check if the Cargo bin directory (`~/.cargo/bin`) is in your `PATH`
+- Verify with `cargo install --list`
 
-- Reinicia tu terminal después de la instalación
-- Verifica que el directorio bin de cargo esté en tu PATH
-- Verifica con `cargo install --list`
-
-**¿Necesitas ayuda?**
+**Need Help?**
 
 - [Stellar Discord](https://discord.gg/stellardev)
-- [Documentación de Soroban](https://developers.stellar.org/docs/build/smart-contracts)
+- [Soroban Documentation](https://developers.stellar.org/docs/build/smart-contracts)
 
-## Preguntas frecuentes
+## Frequently Asked Questions
 
-### ¿Cómo instalo Rust para el desarrollo con Soroban?
+### How do I install Rust for Soroban development?
 
-Puedes instalar Rust ejecutando:
+You can install Rust by running:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-Y verificar con `rustc --version`.
+And verify with `rustc --version`.
 
-### ¿Cómo instalo el CLI de Soroban?
+### How do I install the Stellar CLI?
 
-Puedes instalarlo mediante Cargo:
+You can install it via Cargo:
 
 ```bash
-cargo install --locked soroban-cli
+cargo install --locked stellar-cli --features opt
 ```
 
-### ¿Por qué necesito el objetivo wasm32-unknown-unknown?
+### Why do I need the wasm32-unknown-unknown target?
 
-Los contratos inteligentes de Soroban se compilan a WebAssembly (WASM). El objetivo `wasm32-unknown-unknown` le indica al compilador de Rust que genere bytecode WASM en lugar de código de máquina nativo.
+Soroban smart contracts are compiled to WebAssembly (WASM). The `wasm32-unknown-unknown` target tells the Rust compiler to target WASM bytecode instead of native machine code.
+
+<script type="application/ld+json">
+{JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I install Rust for Soroban development?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can install Rust by running curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh and verify it with rustc --version."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I install the Stellar CLI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can install it by running cargo install --locked stellar-cli --features opt."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do I need the wasm32-unknown-unknown target?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Soroban smart contracts are compiled to WebAssembly (WASM). The wasm32-unknown-unknown target tells the Rust compiler to target WASM bytecode instead of native machine code."
+      }
+    }
+  ]
+})}
+</script>

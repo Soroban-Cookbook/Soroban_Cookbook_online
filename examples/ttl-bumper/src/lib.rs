@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 //! TTL-Bumper — automated TTL maintenance contract for Stellar / Soroban.
 //!
 //! ## Problem
@@ -39,7 +41,7 @@
 //! ## Batch metering
 //!
 //! `bump_keys` enforces `MAX_BATCH_SIZE = 20`.  Each entry in the batch
-//! performs at most one `extend_ttl` call and one storage read; the per-call
+//! performs at most one `extend_ttl` call and bounded registry/window reads; the per-call
 //! resource budget is therefore deterministic and proportional to batch size.
 //! Callers that need to service more than 20 keys split across multiple txns.
 //!
@@ -86,6 +88,8 @@ pub const DEFAULT_EXTEND_TO: u32 = 518_400;
 enum CtrKey {
     /// Accumulated bounty balance owed to a keeper address.
     KeeperBalance(Address),
+    /// First ledger in which a registered key may earn another extension bounty.
+    NextBumpLedger(Address, Symbol),
 }
 
 // ── errors ────────────────────────────────────────────────────────────────────
@@ -140,7 +144,7 @@ pub struct BumpTarget {
 pub enum BumpResult {
     /// Key was at risk and its TTL was extended; bounty credited.
     Extended,
-    /// Key's TTL exceeds threshold — skipped without bounty.
+    /// Key is healthy or already paid in this extension window — no bounty.
     Skipped,
     /// Key is not in the registry — skipped without bounty.
     NotRegistered,
@@ -161,11 +165,7 @@ impl TtlBumper {
     ///                      fund/configure the bounty pool
     /// * `bounty_per_key` – stroops credited to the keeper per extended key
     pub fn init(env: Env, admin: Address, bounty_per_key_amount: i128) -> Result<(), Error> {
-        if env
-            .storage()
-            .instance()
-            .has(&DataKey::Admin)
-        {
+        if env.storage().instance().has(&DataKey::Admin) {
             return Err(Error::AlreadyInitialized);
         }
         if bounty_per_key_amount < 0 {
@@ -192,10 +192,8 @@ impl TtlBumper {
         let new_pool = pool.checked_add(amount).ok_or(Error::Overflow)?;
         set_bounty_pool(&env, new_pool);
 
-        env.events().publish(
-            (symbol_short!("fund_pool"),),
-            (amount, new_pool),
-        );
+        env.events()
+            .publish((symbol_short!("fund_pool"),), (amount, new_pool));
         Ok(())
     }
 
@@ -249,11 +247,7 @@ impl TtlBumper {
 
     /// Remove a key from the registry.
     /// Admin only.
-    pub fn deregister_key(
-        env: Env,
-        contract: Address,
-        key_name: Symbol,
-    ) -> Result<(), Error> {
+    pub fn deregister_key(env: Env, contract: Address, key_name: Symbol) -> Result<(), Error> {
         let admin = Self::require_admin(&env)?;
         admin.require_auth();
         if load_entry(&env, &contract, &key_name).is_none() {
@@ -261,10 +255,8 @@ impl TtlBumper {
         }
         remove_entry(&env, &contract, &key_name);
 
-        env.events().publish(
-            (symbol_short!("dereg_k"), contract),
-            key_name,
-        );
+        env.events()
+            .publish((symbol_short!("dereg_k"), contract), key_name);
         Ok(())
     }
 
@@ -281,6 +273,9 @@ impl TtlBumper {
     ///    balance with `bounty_per_key`.  If the pool cannot cover the bounty
     ///    the entire call is rejected with `InsufficientBountyPool`.
     ///
+    /// A successful extension suppresses further bounties for the same contract/key
+    /// until `extend_to - threshold` ledgers have elapsed (at least one ledger).
+    /// This applies across batches and keepers, even if they replay a low TTL.
     /// Returns a `Vec<BumpResult>` in the same order as `targets`.
     pub fn bump_keys(
         env: Env,
@@ -309,8 +304,12 @@ impl TtlBumper {
                     results.push_back(BumpResult::NotRegistered);
                 }
                 Some(entry) => {
-                    if target.simulated_ttl > entry.threshold {
-                        // Key is still healthy — skip without a bounty.
+                    let window_key =
+                        CtrKey::NextBumpLedger(target.contract.clone(), target.key_name.clone());
+                    let next_bump: u64 = env.storage().persistent().get(&window_key).unwrap_or(0);
+                    let ledger = u64::from(env.ledger().sequence());
+                    if target.simulated_ttl > entry.threshold || ledger < next_bump {
+                        // Key is healthy or its last extension is still in the paid window.
                         results.push_back(BumpResult::Skipped);
                     } else {
                         // Key is at risk — extend TTL and credit bounty.
@@ -339,6 +338,14 @@ impl TtlBumper {
                             return Err(Error::InsufficientBountyPool);
                         }
                         pool = pool.checked_sub(per_key).ok_or(Error::Overflow)?;
+                        let window = entry.extend_to.saturating_sub(entry.threshold).max(1);
+                        env.storage()
+                            .persistent()
+                            .set(&window_key, &(ledger + u64::from(window)));
+                        // Keep the marker live throughout the window where the network permits.
+                        // Persistent entries beyond the network TTL require archival restoration.
+                        let ttl = window.min(env.storage().max_ttl());
+                        env.storage().persistent().extend_ttl(&window_key, ttl, ttl);
                         keys_extended += 1;
                         results.push_back(BumpResult::Extended);
                     }
@@ -446,7 +453,7 @@ mod tests {
     fn set_ledger(env: &Env, sequence: u32, timestamp: u64) {
         env.ledger().set(LedgerInfo {
             timestamp,
-            protocol_version: 22,
+            protocol_version: env.ledger().protocol_version(),
             sequence_number: sequence,
             network_id: Default::default(),
             base_reserve: 10,
@@ -457,11 +464,7 @@ mod tests {
     }
 
     /// Register a key with default threshold=100 / extend_to=518_400.
-    fn register_key(
-        client: &TtlBumperClient,
-        contract: &Address,
-        key: &Symbol,
-    ) {
+    fn register_key(client: &TtlBumperClient, contract: &Address, key: &Symbol) {
         client.register_key(contract, key, &100_u32, &518_400_u32);
     }
 
@@ -650,7 +653,11 @@ mod tests {
 
         let targets = vec![
             &env,
-            BumpTarget { contract: c, key_name: k, simulated_ttl: 10 },
+            BumpTarget {
+                contract: c,
+                key_name: k,
+                simulated_ttl: 10,
+            },
         ];
         client.bump_keys(&keeper, &targets);
 
@@ -673,9 +680,21 @@ mod tests {
 
         let targets = vec![
             &env,
-            BumpTarget { contract: c.clone(), key_name: k1, simulated_ttl: 5 },
-            BumpTarget { contract: c.clone(), key_name: k2, simulated_ttl: 5 },
-            BumpTarget { contract: c.clone(), key_name: k3, simulated_ttl: 5 },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k1,
+                simulated_ttl: 5,
+            },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k2,
+                simulated_ttl: 5,
+            },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k3,
+                simulated_ttl: 5,
+            },
         ];
         client.bump_keys(&keeper, &targets);
 
@@ -694,7 +713,11 @@ mod tests {
 
         let targets = vec![
             &env,
-            BumpTarget { contract: c, key_name: k, simulated_ttl: 10 },
+            BumpTarget {
+                contract: c,
+                key_name: k,
+                simulated_ttl: 10,
+            },
         ];
         client.bump_keys(&keeper, &targets);
 
@@ -711,14 +734,26 @@ mod tests {
         let k_healthy = Symbol::new(&env, "Healthy");
         let k_unknown = Symbol::new(&env, "Unknown");
 
-        register_key(&client, &c, &k_at_risk);  // threshold = 100
-        register_key(&client, &c, &k_healthy);  // threshold = 100
+        register_key(&client, &c, &k_at_risk); // threshold = 100
+        register_key(&client, &c, &k_healthy); // threshold = 100
 
         let targets = vec![
             &env,
-            BumpTarget { contract: c.clone(), key_name: k_at_risk,  simulated_ttl: 10  },
-            BumpTarget { contract: c.clone(), key_name: k_healthy,   simulated_ttl: 500 },
-            BumpTarget { contract: c.clone(), key_name: k_unknown,   simulated_ttl: 5   },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k_at_risk,
+                simulated_ttl: 10,
+            },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k_healthy,
+                simulated_ttl: 500,
+            },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k_unknown,
+                simulated_ttl: 5,
+            },
         ];
 
         let results = client.bump_keys(&keeper, &targets);
@@ -743,28 +778,27 @@ mod tests {
 
         register_key(&client, &c, &k);
 
-        // Drain the pool to zero.
-        // Pool = 100_000, bounty_per_key = 1_000 → 100 bumps to drain.
-        for i in 0_u32..100 {
-            // Re-register with a fresh key name each iteration so the entries
-            // exist; we reuse the same key for simplicity by bumping one key
-            // 100 times (re-registering to ensure it exists).
-            let ki = Symbol::new(&env, "OraclePrice");
-            let targets = vec![
-                &env,
-                BumpTarget { contract: c.clone(), key_name: ki, simulated_ttl: 1 },
-            ];
-            let result = client.bump_keys(&keeper, &targets);
-            // All 100 bumps should succeed before the pool runs out.
-            assert_eq!(result.get_unchecked(0), BumpResult::Extended, "bump {} failed", i);
-        }
-
-        assert_eq!(client.pool_balance(), 0);
-
-        // 101st bump must fail.
+        // Spend the pool in one eligible extension, then try another registered key.
+        client.set_bounty_per_key(&100_000);
         let targets = vec![
             &env,
-            BumpTarget { contract: c.clone(), key_name: k, simulated_ttl: 1 },
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k,
+                simulated_ttl: 1,
+            },
+        ];
+        client.bump_keys(&keeper, &targets);
+        assert_eq!(client.pool_balance(), 0);
+        let next = symbol_short!("next");
+        register_key(&client, &c, &next);
+        let targets = vec![
+            &env,
+            BumpTarget {
+                contract: c,
+                key_name: next,
+                simulated_ttl: 1,
+            },
         ];
         let result = client.try_bump_keys(&keeper, &targets);
         assert_eq!(result, Err(Ok(Error::InsufficientBountyPool)));
@@ -785,7 +819,11 @@ mod tests {
         for _ in 0..50 {
             let targets = vec![
                 &env,
-                BumpTarget { contract: c.clone(), key_name: k.clone(), simulated_ttl: 9999 },
+                BumpTarget {
+                    contract: c.clone(),
+                    key_name: k.clone(),
+                    simulated_ttl: 9999,
+                },
             ];
             client.bump_keys(&keeper, &targets);
         }
@@ -837,7 +875,7 @@ mod tests {
         let mut targets = Vec::new(&env);
 
         for i in 0..MAX_BATCH_SIZE {
-            let s: [u8; 2] = [b'k', b'0' + (i % 10) as u8];
+            let s: [u8; 3] = [b'k', b'0' + (i / 10) as u8, b'0' + (i % 10) as u8];
             let name = core::str::from_utf8(&s).unwrap_or("kx");
             let ki = Symbol::new(&env, name);
             client.register_key(&c, &ki, &100_u32, &518_400_u32);
@@ -873,7 +911,11 @@ mod tests {
         client.register_key(&c, &k, &100_u32, &518_400_u32);
         let targets = vec![
             &env,
-            BumpTarget { contract: c, key_name: k, simulated_ttl: 100 },
+            BumpTarget {
+                contract: c,
+                key_name: k,
+                simulated_ttl: 100,
+            },
         ];
         let results = client.bump_keys(&keeper, &targets);
         assert_eq!(results.get_unchecked(0), BumpResult::Extended);
@@ -890,7 +932,11 @@ mod tests {
         client.register_key(&c, &k, &100_u32, &518_400_u32);
         let targets = vec![
             &env,
-            BumpTarget { contract: c, key_name: k, simulated_ttl: 101 },
+            BumpTarget {
+                contract: c,
+                key_name: k,
+                simulated_ttl: 101,
+            },
         ];
         let results = client.bump_keys(&keeper, &targets);
         assert_eq!(results.get_unchecked(0), BumpResult::Skipped);
@@ -906,7 +952,11 @@ mod tests {
         register_key(&client, &c, &k);
         let targets = vec![
             &env,
-            BumpTarget { contract: c, key_name: k, simulated_ttl: 0 },
+            BumpTarget {
+                contract: c,
+                key_name: k,
+                simulated_ttl: 0,
+            },
         ];
         let results = client.bump_keys(&keeper, &targets);
         assert_eq!(results.get_unchecked(0), BumpResult::Extended);
@@ -946,9 +996,21 @@ mod tests {
         let remaining_ttl = 450_u32;
         let targets = vec![
             &env,
-            BumpTarget { contract: infra1.clone(), key_name: price_key.clone(), simulated_ttl: remaining_ttl },
-            BumpTarget { contract: infra2.clone(), key_name: admin_key.clone(), simulated_ttl: remaining_ttl },
-            BumpTarget { contract: infra3.clone(), key_name: vault_key.clone(), simulated_ttl: remaining_ttl },
+            BumpTarget {
+                contract: infra1.clone(),
+                key_name: price_key.clone(),
+                simulated_ttl: remaining_ttl,
+            },
+            BumpTarget {
+                contract: infra2.clone(),
+                key_name: admin_key.clone(),
+                simulated_ttl: remaining_ttl,
+            },
+            BumpTarget {
+                contract: infra3.clone(),
+                key_name: vault_key.clone(),
+                simulated_ttl: remaining_ttl,
+            },
         ];
 
         let results = client.bump_keys(&keeper, &targets);
@@ -1012,6 +1074,7 @@ mod tests {
         env.mock_all_auths();
         client.init(&admin, &1_000_i128);
 
+        env.set_auths(&[]);
         // Auth no longer mocked — non-admin attempt must fail.
         let contract = Address::generate(&env);
         let key = Symbol::new(&env, "OraclePrice");
@@ -1033,11 +1096,16 @@ mod tests {
         let k = Symbol::new(&env, "OraclePrice");
         client.register_key(&c, &k, &100_u32, &518_400_u32);
 
+        env.set_auths(&[]);
         // Without mock_all_auths, keeper auth is enforced.
         let keeper = Address::generate(&env);
         let targets = vec![
             &env,
-            BumpTarget { contract: c, key_name: k, simulated_ttl: 1 },
+            BumpTarget {
+                contract: c,
+                key_name: k,
+                simulated_ttl: 1,
+            },
         ];
         let result = client.try_bump_keys(&keeper, &targets);
         assert!(result.is_err());
@@ -1057,8 +1125,22 @@ mod tests {
         register_key(&client, &c, &k1);
         register_key(&client, &c, &k2);
 
-        let t1 = vec![&env, BumpTarget { contract: c.clone(), key_name: k1, simulated_ttl: 5 }];
-        let t2 = vec![&env, BumpTarget { contract: c.clone(), key_name: k2, simulated_ttl: 5 }];
+        let t1 = vec![
+            &env,
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k1,
+                simulated_ttl: 5,
+            },
+        ];
+        let t2 = vec![
+            &env,
+            BumpTarget {
+                contract: c.clone(),
+                key_name: k2,
+                simulated_ttl: 5,
+            },
+        ];
 
         client.bump_keys(&keeper1, &t1);
         client.bump_keys(&keeper2, &t2);
@@ -1066,5 +1148,126 @@ mod tests {
         assert_eq!(client.bounty_balance(&keeper1), 1_000_i128);
         assert_eq!(client.bounty_balance(&keeper2), 1_000_i128);
         assert_eq!(client.pool_balance(), 98_000_i128);
+    }
+
+    #[test]
+    fn registered_keys_are_paid_once_per_extension_window() {
+        let (env, _, client) = setup();
+        let keeper = Address::generate(&env);
+        let other_keeper = Address::generate(&env);
+        let contract = Address::generate(&env);
+        let other_contract = Address::generate(&env);
+        let key = symbol_short!("price");
+        let healthy_key = symbol_short!("healthy");
+        client.register_key(&contract, &key, &10, &30);
+        client.register_key(&contract, &healthy_key, &10, &30);
+        let target = BumpTarget {
+            contract: contract.clone(),
+            key_name: key.clone(),
+            simulated_ttl: 10,
+        };
+        let targets = vec![
+            &env,
+            target.clone(),
+            BumpTarget {
+                contract: other_contract,
+                ..target.clone()
+            },
+            BumpTarget {
+                key_name: symbol_short!("unknown"),
+                ..target.clone()
+            },
+            BumpTarget {
+                key_name: healthy_key,
+                simulated_ttl: 11,
+                ..target.clone()
+            },
+            target.clone(),
+        ];
+        assert_eq!(
+            client.bump_keys(&keeper, &targets),
+            vec![
+                &env,
+                BumpResult::Extended,
+                BumpResult::NotRegistered,
+                BumpResult::NotRegistered,
+                BumpResult::Skipped,
+                BumpResult::Skipped,
+            ]
+        );
+        assert_eq!(client.bounty_balance(&keeper), 1_000);
+        assert_eq!(client.pool_balance(), 99_000);
+        assert_eq!(client.registry_count(), 2);
+
+        // A second keeper and a repeated call cannot collect for the same extension.
+        let one = vec![&env, target];
+        assert_eq!(
+            client.bump_keys(&other_keeper, &one),
+            vec![&env, BumpResult::Skipped]
+        );
+        let paid_at = env.ledger().sequence();
+        env.ledger()
+            .with_mut(|ledger| ledger.sequence_number = paid_at + 19);
+        assert_eq!(
+            client.bump_keys(&keeper, &one),
+            vec![&env, BumpResult::Skipped]
+        );
+        assert_eq!(client.bounty_balance(&keeper), 1_000);
+        assert_eq!(client.bounty_balance(&other_keeper), 0);
+        assert_eq!(client.pool_balance(), 99_000);
+
+        // The extended TTL reaches the threshold again after 30 - 10 ledgers.
+        env.ledger()
+            .with_mut(|ledger| ledger.sequence_number = paid_at + 20);
+        assert_eq!(
+            client.bump_keys(&other_keeper, &one),
+            vec![&env, BumpResult::Extended]
+        );
+        assert_eq!(client.bounty_balance(&other_keeper), 1_000);
+        assert_eq!(client.pool_balance(), 98_000);
+    }
+
+    #[test]
+    fn insufficient_pool_returns_contract_error_and_rolls_back_batch() {
+        let (env, _, client) = setup();
+        let keeper = Address::generate(&env);
+        let contract = Address::generate(&env);
+        let first = symbol_short!("first");
+        let second = symbol_short!("second");
+        client.register_key(&contract, &first, &10, &30);
+        client.register_key(&contract, &second, &10, &30);
+        client.set_bounty_per_key(&60_000);
+        let targets = vec![
+            &env,
+            BumpTarget {
+                contract: contract.clone(),
+                key_name: first,
+                simulated_ttl: 1,
+            },
+            BumpTarget {
+                contract,
+                key_name: second,
+                simulated_ttl: 1,
+            },
+        ];
+        assert_eq!(
+            client.try_bump_keys(&keeper, &targets),
+            Err(Ok(Error::InsufficientBountyPool))
+        );
+        assert_eq!(client.pool_balance(), 100_000);
+        assert_eq!(client.bounty_balance(&keeper), 0);
+
+        // No paid-window marker from the failed batch may suppress the retry.
+        client.fund_bounty_pool(&20_000);
+        assert_eq!(
+            client.bump_keys(&keeper, &targets),
+            vec![&env, BumpResult::Extended, BumpResult::Extended]
+        );
+        assert_eq!(client.pool_balance(), 0);
+        assert_eq!(client.bounty_balance(&keeper), 120_000);
+        assert_eq!(
+            client.bump_keys(&keeper, &targets),
+            vec![&env, BumpResult::Skipped, BumpResult::Skipped]
+        );
     }
 }
