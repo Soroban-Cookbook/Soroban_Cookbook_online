@@ -4,7 +4,8 @@ import VideoPlayer from '../VideoPlayer';
 import styles from '../VideoPlayer.module.css';
 
 // Mock the utils module to control parseVideoUrl behavior
-vi.mock('../utils', () => ({
+vi.mock('../utils', async (importActual) => ({
+  ...(await importActual<typeof import('../utils')>()),
   parseVideoUrl: vi.fn((url: string) => {
     let parsed: URL;
     try {
@@ -17,7 +18,7 @@ vi.mock('../utils', () => ({
       return {
         provider: 'youtube',
         videoId: 'abc123',
-        embedUrl: 'https://www.youtube.com/embed/abc123',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/abc123',
       };
     }
     if (['vimeo.com', 'player.vimeo.com'].includes(parsed.hostname)) {
@@ -40,7 +41,7 @@ describe('VideoPlayer', () => {
     render(<VideoPlayer url={validYouTubeUrl} />);
     const iframe = screen.getByTitle('Video: abc123');
     expect(iframe).toBeInTheDocument();
-    expect(iframe).toHaveAttribute('src', expect.stringContaining('youtube.com/embed/abc123'));
+    expect(iframe).toHaveAttribute('src', expect.stringContaining('youtube-nocookie.com/embed/abc123'));
     expect(iframe).toHaveAttribute('allow');
     expect(iframe).toHaveAttribute('allowFullScreen');
     expect(iframe).toHaveAttribute('loading', 'lazy');
@@ -66,11 +67,23 @@ describe('VideoPlayer', () => {
     expect(screen.queryByTitle(/Video:/)).not.toBeInTheDocument();
   });
 
+  it('does not render an iframe when the embed URL is outside the allowlist', async () => {
+    const utils = await import('../utils');
+    vi.mocked(utils.parseVideoUrl).mockReturnValueOnce({
+      provider: 'youtube',
+      videoId: 'x',
+      embedUrl: 'https://evil.example/embed/abc123',
+    });
+    render(<VideoPlayer url={validYouTubeUrl} />);
+    expect(screen.getByText('Invalid video URL')).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
   it('only embeds from the YouTube origin for valid YouTube URLs', () => {
     render(<VideoPlayer url={validYouTubeUrl} />);
     const src = screen.getByTitle('Video: abc123').getAttribute('src')!;
-    expect(src.startsWith('https://www.youtube.com/embed/')).toBe(true);
-    expect(new URL(src).origin).toBe('https://www.youtube.com');
+    expect(src.startsWith('https://www.youtube-nocookie.com/embed/')).toBe(true);
+    expect(new URL(src).origin).toBe('https://www.youtube-nocookie.com');
   });
 
   it('only embeds from the Vimeo origin for valid Vimeo URLs', () => {
