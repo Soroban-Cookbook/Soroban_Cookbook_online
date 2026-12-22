@@ -1,6 +1,6 @@
 import React from 'react';
 import Head from '@docusaurus/Head';
-import { useLocation } from '@docusaurus/router'; 
+import { useLocation } from '@docusaurus/router';
 
 /**
  * MobileFirstSEO - Ensures viewport meta tag and mobile SEO best practices
