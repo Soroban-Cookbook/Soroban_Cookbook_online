@@ -88,7 +88,6 @@ const sidebars: SidebarsConfig = {
         'patterns/cross-contract',
         'patterns/escrow-basic',
         'patterns/escrow-multiparty',
-        'patterns/refundable-deposit',
         'patterns/multi-token-vault',
         'patterns/batch-operations',
         'patterns/optimization-playbook',
@@ -109,7 +108,6 @@ const sidebars: SidebarsConfig = {
         'patterns/airdrop-bitmap',
         'patterns/merkle-proof',
         'patterns/multisig-wallet',
-        'patterns/ttl-bumper',
       ],
     },
     {
