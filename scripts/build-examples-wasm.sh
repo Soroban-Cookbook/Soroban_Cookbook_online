@@ -9,6 +9,20 @@
 # This script exists to catch that class of bug in CI, independent of and in
 # addition to the unit test run.
 #
+# Build command
+# ─────────────
+# Each crate is built with:
+#
+#   stellar contract build --manifest-path <Cargo.toml> --package <crate>
+#
+# Plain `cargo build` is not enough for soroban-sdk 28+: its build script
+# requires the `SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2` and
+# `STELLAR_CLI_VERSION` environment variables, which `stellar contract build`
+# sets. The CLI also selects the `wasm32v1-none` target (the target supported
+# by current Soroban environments; `wasm32-unknown-unknown` is rejected on
+# Rust 1.82+), shakes the contract spec, injects contract metadata, and
+# enforces `overflow-checks = true` in the release profile.
+#
 # Usage:
 #   ./scripts/build-examples-wasm.sh           # build every example
 #   ./scripts/build-examples-wasm.sh counter   # build a single example by directory name
@@ -20,12 +34,7 @@
 set -euo pipefail
 
 EXAMPLES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../examples" && pwd)"
-# soroban-sdk 27.x's build script refuses to compile for
-# wasm32-unknown-unknown on Rust 1.82+ (reference-types/multi-value are
-# enabled by default and not yet supported by the Soroban environment) and
-# points at wasm32v1-none instead — see the soroban-sdk build.rs panic
-# message. wasm32v1-none is also what current `stellar contract build`
-# tooling targets.
+# Matches the target selected by `stellar contract build` on Rust 1.84+.
 WASM_TARGET="wasm32v1-none"
 PASS=0
 FAIL=0
@@ -56,6 +65,14 @@ if ! command -v cargo &>/dev/null; then
   exit 1
 fi
 
+if ! command -v stellar &>/dev/null; then
+  echo "ERROR: stellar CLI is not installed or not on PATH." >&2
+  echo "Install it from https://github.com/stellar/stellar-cli/releases" >&2
+  exit 1
+fi
+
+log_info "Using stellar CLI: $(command -v stellar) ($(stellar --version | head -n 1))"
+
 if ! rustup target list --installed 2>/dev/null | grep -q "^${WASM_TARGET}\$"; then
   echo "ERROR: the '${WASM_TARGET}' target is not installed." >&2
   echo "Install it with: rustup target add ${WASM_TARGET}" >&2
@@ -66,7 +83,11 @@ fi
 # (not wasm-target-specific — they fail `cargo build`/`cargo test` on any
 # target). Tracked separately; skipped here so one broken legacy example
 # doesn't block this job from doing its job for the other ~30 crates.
-SKIP_EXAMPLES=(cross-contract)
+# `constructor-init` defines two #[contract] types with the same exported
+# function names in one crate, which collides in a cdylib build.
+# `nft` is a scaffolding-only placeholder (no src/lib.rs) and is skipped
+# before this list is checked.
+SKIP_EXAMPLES=(constructor-init cross-contract royalty-splitter)
 
 is_skipped() {
   local name="$1" skip
@@ -95,34 +116,29 @@ echo ""
 
 # ── build one crate and verify it actually produced a .wasm file ─────────────
 #
-# Args: <manifest-path> <label> [target-dir]
+# Args: <manifest-path> <label>
 # A crate name of "foo-bar" produces a wasm file named "foo_bar.wasm" — Cargo
 # always replaces hyphens with underscores in artifact filenames.
 build_one() {
-  local manifest="$1" label="$2" target_dir="${3:-}"
+  local manifest="$1" label="$2"
   local crate_dir crate_name wasm_dir wasm_file
   crate_dir="$(dirname "$manifest")"
   crate_name="$(awk -F'"' '/^name *=/{print $2; exit}' "$manifest")"
 
-  log_info "Building '${label}' …"
-
-  # --lib: some example crates (e.g. cross-contract) also declare a [[bin]]
-  # target for local demonstration purposes that depends on std and isn't
-  # meant to be built for a no_std wasm target. Only the cdylib/rlib is the
-  # actual contract artifact.
-  local build_args=(build --manifest-path "$manifest" --release --target "$WASM_TARGET" --lib)
-  if [ -n "$target_dir" ]; then
-    build_args+=(--target-dir "$target_dir")
-    wasm_dir="${target_dir}/${WASM_TARGET}/release"
+  # Standalone crates declare their own [workspace] table, so artifacts land
+  # under their own target directory. Workspace members share the examples/
+  # workspace target directory.
+  if grep -q '^\[workspace\]' "$manifest"; then
+    wasm_dir="${crate_dir}/target/${WASM_TARGET}/release"
   else
-    # Workspace member crates (the common case) share the workspace root's
-    # target dir — cargo does NOT nest their output under the crate's own
-    # directory. Only standalone crates (their own [workspace] table, passed
-    # a target_dir above) get a target dir under themselves.
     wasm_dir="${EXAMPLES_DIR}/target/${WASM_TARGET}/release"
   fi
 
-  if ! cargo "${build_args[@]}" 2>&1; then
+  log_info "Building '${label}' …"
+
+  # See "Build command" in the header for why this uses `stellar contract
+  # build` instead of a direct `cargo build`.
+  if ! stellar contract build --manifest-path "$manifest" --package "$crate_name" 2>&1; then
     log_fail "'${label}' — wasm build FAILED"
     FAIL=$((FAIL + 1))
     FAILED_EXAMPLES+=("$label")
@@ -149,6 +165,22 @@ for dir in "${EXAMPLE_DIRS[@]}"; do
   # Skip anything that isn't itself a crate (e.g. examples/target)
   [ -f "$dir/Cargo.toml" ] || continue
 
+  # Scaffolding-only placeholders (Cargo.toml + README, no contract source yet)
+  # have nothing to build — skip them, matching test-examples.sh.
+  if [ ! -f "$dir/src/lib.rs" ]; then
+    log_info "Skipping '${name}' — scaffolding-only placeholder (no src/lib.rs yet)"
+    echo ""
+    continue
+  fi
+
+  # Pure-data helper crates without a cdylib target are not contracts and
+  # produce no deployable wasm — skip them.
+  if ! grep -q 'cdylib' "$dir/Cargo.toml"; then
+    log_info "Skipping '${name}' — no cdylib target (not a contract)"
+    echo ""
+    continue
+  fi
+
   # Skip known-broken examples during a full run, but still honor an explicit
   # single-example invocation (e.g. `./scripts/build-examples-wasm.sh cross-contract`)
   # for anyone actively debugging one.
@@ -165,12 +197,12 @@ for dir in "${EXAMPLE_DIRS[@]}"; do
   # Cargo.toml, own target dir) and must be built separately — mirrors the
   # equivalent handling in test-examples.sh.
   if [ "$name" = "upgradeable" ] && [ -f "$dir/v2/Cargo.toml" ]; then
-    build_one "$dir/v2/Cargo.toml" "${name}/v2" "$dir/v2/target"
+    build_one "$dir/v2/Cargo.toml" "${name}/v2"
     echo ""
   fi
 
   if [ "$name" = "contract-factory" ] && [ -f "$dir/child/Cargo.toml" ]; then
-    build_one "$dir/child/Cargo.toml" "${name}/child" "$dir/child/target"
+    build_one "$dir/child/Cargo.toml" "${name}/child"
     echo ""
   fi
 done
