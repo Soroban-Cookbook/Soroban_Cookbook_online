@@ -11,13 +11,10 @@ use soroban_sdk::{
 
 use crate::{DataKey, Upgradeable, UpgradeableClient};
 
-/// The v2 Wasm built by `scripts/test-examples.sh` from `examples/upgradeable/v2`.
-/// It is copied to this path for both `wasm32v1-none` and `wasm32-unknown-unknown`
-/// builds so the import works regardless of which target produced it.
+/// The v2 Wasm, built from `examples/upgradeable/v2` with `stellar contract build`
+/// (run automatically by `scripts/test-examples.sh`).
 mod v2_wasm {
-    soroban_sdk::contractimport!(
-        file = "v2/target/wasm32-unknown-unknown/release/upgradeable_v2.wasm"
-    );
+    soroban_sdk::contractimport!(file = "v2/target/wasm32v1-none/release/upgradeable_v2.wasm");
 }
 
 /// Register a v1 contract with a generated admin and a mocked auth context.

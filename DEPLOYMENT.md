@@ -129,6 +129,7 @@ This creates an audit trail of all deployments:
 5. The live site now serves the previous working version
 
 **Advantages:**
+
 - Git history shows exactly what was reverted and when
 - Automatic CI/CD pipeline handles deployment
 - Safe: no force-push operations
@@ -177,6 +178,7 @@ Because GitHub Pages only supports a single active custom domain/deployment per 
 ##### Step-by-Step Staging and Production Release Process
 
 To test and release a new feature:
+
 1. Create a pull request targeting the `staging` branch to test integration.
 2. Push or merge changes to the `staging` branch.
 3. The CD pipeline will trigger and automatically push the new staging build to the `gh-pages-staging` branch.
@@ -200,6 +202,7 @@ The project is configured for deployment on [Vercel](https://vercel.com) using a
 > **Do NOT set the Root Directory to `documentation/`.**
 
 #### Why the Root Directory must be the repository root:
+
 1. **Single Source of Truth (`vercel.json`)**: All Vercel configuration—build commands, install commands, output directory, and edge security headers (CSP, HSTS, X-Frame-Options)—lives in the single root `vercel.json`. There is no secondary `documentation/vercel.json`, preventing configuration drift and duplicated header definitions.
 2. **Build Pipeline**: The root `vercel.json` executes `bash scripts/vercel-install.sh` (`bun install --frozen-lockfile` inside `documentation/`) and `bash scripts/vercel-build.sh` (`bun run build` inside `documentation/`), emitting output to `documentation/build`.
 3. **Security Headers Enforcement**: Vercel evaluates `vercel.json` at the configured project root directory. Keeping the root directory at `./` ensures that Vercel's edge network applies all security headers defined in `vercel.json`.
@@ -208,14 +211,14 @@ The project is configured for deployment on [Vercel](https://vercel.com) using a
 
 When importing or configuring the project in the Vercel dashboard:
 
-| Setting | Recommended Value | Notes |
-|---|---|---|
-| **Root Directory** | `./` (default repository root) | **Must not** be set to `documentation` |
-| **Framework Preset** | Other | Vercel reads configuration from `vercel.json` |
-| **Build Command** | Left default (or `bash scripts/vercel-build.sh`) | Defined in `vercel.json` |
-| **Output Directory** | Left default (or `documentation/build`) | Defined in `vercel.json` |
-| **Install Command** | Left default (or `bash scripts/vercel-install.sh`) | Defined in `vercel.json` |
-| **Development Command** | Left default (or `bash scripts/vercel-dev.sh`) | Defined in `vercel.json` |
+| Setting                 | Recommended Value                                  | Notes                                         |
+| ----------------------- | -------------------------------------------------- | --------------------------------------------- |
+| **Root Directory**      | `./` (default repository root)                     | **Must not** be set to `documentation`        |
+| **Framework Preset**    | Other                                              | Vercel reads configuration from `vercel.json` |
+| **Build Command**       | Left default (or `bash scripts/vercel-build.sh`)   | Defined in `vercel.json`                      |
+| **Output Directory**    | Left default (or `documentation/build`)            | Defined in `vercel.json`                      |
+| **Install Command**     | Left default (or `bash scripts/vercel-install.sh`) | Defined in `vercel.json`                      |
+| **Development Command** | Left default (or `bash scripts/vercel-dev.sh`)     | Defined in `vercel.json`                      |
 
 ## Local Development
 
@@ -267,19 +270,38 @@ curl -X POST http://127.0.0.1:8787/subscribe \
 
 > **Note:** `NewsletterSignup` validates that `NEWSLETTER_ENDPOINT` is an `https://` URL (and the site's CSP sets `connect-src 'self' https:`). To test the browser form directly against the local mock, expose `http://127.0.0.1:8787` over HTTPS using a local proxy or tunnel (for example, Caddy or ngrok) and pass that `https://` URL as `NEWSLETTER_ENDPOINT` when starting Docusaurus.
 
+### Newsletter Endpoint CORS Requirements
+
+`NEWSLETTER_ENDPOINT` is an external origin, so the endpoint must allow browser
+cross-origin `POST` requests from the documentation site's origin. At minimum,
+the endpoint should return these headers for requests with a JSON content type:
+
+```http
+Access-Control-Allow-Origin: https://soroban-cookbook.dev
+Access-Control-Allow-Methods: POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type, X-CSRF-Token
+```
+
+The endpoint must also handle preflight `OPTIONS` requests with the same
+allowed origin and headers, and respond with a successful status (for example,
+`204 No Content`). The browser form sends `credentials: 'omit'`, so the endpoint
+does not need `Access-Control-Allow-Credentials` or cookies. If the endpoint
+supports multiple documentation origins, configure `Access-Control-Allow-Origin`
+to return only an explicitly allowed origin rather than a wildcard.
+
 ## Environment Variables
 
 Deployment does not require any environment variables to succeed — the build falls back to safe defaults (an inert newsletter form, a hidden Discord link) if none are set. Two optional variables enable real integrations:
 
-| Variable | Used by | Purpose |
-|---|---|---|
-| `NEWSLETTER_ENDPOINT` | `documentation/docusaurus.config.ts` → `customFields.newsletterEndpoint` | POST endpoint the newsletter signup form submits `{ "email": string }` to. |
-| `DISCORD_INVITE_URL` | `documentation/docusaurus.config.ts` → `customFields.discordInviteUrl` | Discord invite link surfaced in the UI once the server exists. |
-| `GA_MEASUREMENT_ID` | `documentation/docusaurus.config.ts` → `customFields.gaMeasurementId` | GA4 measurement ID (`G-XXXXXXX`) for conversion funnel tracking. See [Analytics](#analytics). |
-| `CLARITY_PROJECT_ID` | `documentation/docusaurus.config.ts` → `customFields.clarityProjectId` | Microsoft Clarity project ID for heatmaps. See [Analytics](#analytics). |
-| `SENTRY_DSN` | `documentation/src/theme/Root.tsx` | Public Sentry project DSN used only to submit client-side error events. |
-| `SENTRY_ENVIRONMENT` | `documentation/src/theme/Root.tsx` | Optional Sentry environment name (for example `production`). |
-| `SENTRY_RELEASE` | `documentation/src/theme/Root.tsx` | Optional Sentry release identifier. |
+| Variable              | Used by                                                                  | Purpose                                                                                       |
+| --------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `NEWSLETTER_ENDPOINT` | `documentation/docusaurus.config.ts` → `customFields.newsletterEndpoint` | POST endpoint the newsletter signup form submits `{ "email": string }` to.                    |
+| `DISCORD_INVITE_URL`  | `documentation/docusaurus.config.ts` → `customFields.discordInviteUrl`   | Discord invite link surfaced in the UI once the server exists.                                |
+| `GA_MEASUREMENT_ID`   | `documentation/docusaurus.config.ts` → `customFields.gaMeasurementId`    | GA4 measurement ID (`G-XXXXXXX`) for conversion funnel tracking. See [Analytics](#analytics). |
+| `CLARITY_PROJECT_ID`  | `documentation/docusaurus.config.ts` → `customFields.clarityProjectId`   | Microsoft Clarity project ID for heatmaps. See [Analytics](#analytics).                       |
+| `SENTRY_DSN`          | `documentation/src/theme/Root.tsx`                                       | Public Sentry project DSN used only to submit client-side error events.                       |
+| `SENTRY_ENVIRONMENT`  | `documentation/src/theme/Root.tsx`                                       | Optional Sentry environment name (for example `production`).                                  |
+| `SENTRY_RELEASE`      | `documentation/src/theme/Root.tsx`                                       | Optional Sentry release identifier.                                                           |
 
 **These values are never hardcoded in source.** They are read from `process.env` at build time (see the `customFields` block in `docusaurus.config.ts`) and are wired into the production build via `.github/workflows/deploy.yml`, which sources them from **GitHub Repository Secrets**:
 
@@ -308,10 +330,10 @@ This repo follows the same secrets-only pattern for actual credentials: `.github
 
 Two optional, **consent-gated** analytics integrations ship with the site:
 
-| Tool | Purpose | Enabled by |
-| --- | --- | --- |
-| Google Analytics 4 | Conversion funnel: landing → docs → GitHub | `GA_MEASUREMENT_ID` |
-| Microsoft Clarity | Heatmaps and session replay (click/scroll behavior) | `CLARITY_PROJECT_ID` |
+| Tool               | Purpose                                             | Enabled by           |
+| ------------------ | --------------------------------------------------- | -------------------- |
+| Google Analytics 4 | Conversion funnel: landing → docs → GitHub          | `GA_MEASUREMENT_ID`  |
+| Microsoft Clarity  | Heatmaps and session replay (click/scroll behavior) | `CLARITY_PROJECT_ID` |
 
 Both are **off by default**. With neither variable set, no third-party script is
 ever requested and the consent banner does not render.
@@ -358,12 +380,12 @@ banner and footer.
 The site emits four ordered events. Build the funnel exploration in GA4 from
 these, in this order:
 
-| Step | Event name | Fired when |
-| --- | --- | --- |
-| 1 | `funnel_landing_view` | Homepage viewed |
-| 2 | `funnel_cta_click` | A homepage hero CTA is clicked (`cta_id`: `hero_get_started`, `hero_view_patterns`) |
-| 3 | `funnel_docs_view` | Any `/docs` page viewed |
-| 4 | `funnel_github_click` | Any outbound `github.com` link clicked |
+| Step | Event name            | Fired when                                                                          |
+| ---- | --------------------- | ----------------------------------------------------------------------------------- |
+| 1    | `funnel_landing_view` | Homepage viewed                                                                     |
+| 2    | `funnel_cta_click`    | A homepage hero CTA is clicked (`cta_id`: `hero_get_started`, `hero_view_patterns`) |
+| 3    | `funnel_docs_view`    | Any `/docs` page viewed                                                             |
+| 4    | `funnel_github_click` | Any outbound `github.com` link clicked                                              |
 
 In GA4: **Explore → Funnel exploration**, add each event as a step in order,
 then apply `cta_id` or `page_path` as a breakdown dimension.
@@ -372,13 +394,13 @@ then apply `cta_id` or `page_path` as a breakdown dimension.
 
 Beyond the funnel, the site emits:
 
-| Event | Parameters | Purpose |
-| --- | --- | --- |
-| `search` | `search_term`, `search_results` | Site search. GA4's reserved name, so terms appear in the built-in Search Terms report. |
-| `search_no_results` | `search_term` | Zero-result queries — each is a documentation gap. |
-| `doc_feedback` | `page_path`, `helpful` (`yes`/`no`) | "Was this page helpful?" vote. |
-| `doc_feedback_detail` | `page_path` | Reader clicked through to write detailed feedback. |
-| `experiment_exposure` | `experiment_id`, `variant` | A/B variant was rendered. |
+| Event                 | Parameters                          | Purpose                                                                                |
+| --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `search`              | `search_term`, `search_results`     | Site search. GA4's reserved name, so terms appear in the built-in Search Terms report. |
+| `search_no_results`   | `search_term`                       | Zero-result queries — each is a documentation gap.                                     |
+| `doc_feedback`        | `page_path`, `helpful` (`yes`/`no`) | "Was this page helpful?" vote.                                                         |
+| `doc_feedback_detail` | `page_path`                         | Reader clicked through to write detailed feedback.                                     |
+| `experiment_exposure` | `experiment_id`, `variant`          | A/B variant was rendered.                                                              |
 
 Custom parameters need registering as GA4 custom dimensions before they can be
 reported on, and registration is not retroactive — see
@@ -426,11 +448,13 @@ regenerated from a real build with `bun run press:screenshots`.
 The documentation site is protected by a strict Content-Security-Policy that prevents XSS and injection attacks.
 
 **CSP Implementation:**
+
 - Meta tag added to all pages via Docusaurus configuration (`documentation/docusaurus.config.ts`)
 - Static `_headers` file provided for edge deployment compatibility
 - Additional security headers configured for defense-in-depth
 
 **Key Directives:**
+
 - `default-src 'self'`: All content from same origin
 - `script-src 'self' 'wasm-unsafe-eval'`: Scripts from same origin (wasm needed for Docusaurus)
 - `style-src 'self' 'unsafe-inline'`: Styles from same origin with inline support (required for theming)
@@ -450,13 +474,13 @@ See [docs/security-headers.md](./docs/security-headers.md) for detailed CSP docu
 
 The site ships a production-grade HTTP security baseline:
 
-| Header | Value | Purpose |
-|---|---|---|
-| `X-Frame-Options` | `DENY` | Blocks the site from being framed (clickjacking). |
-| `X-Content-Type-Options` | `nosniff` | Stops browsers from MIME-sniffing responses. |
-| `X-XSS-Protection` | `1; mode=block` | Legacy reflected-XSS filter for older browsers. |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | Forces HTTPS for one year, including subdomains. |
-| `Content-Security-Policy` | see below | Restricts which origins scripts, styles, fonts, images, and connections may load from. |
+| Header                      | Value                                          | Purpose                                                                                |
+| --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `X-Frame-Options`           | `DENY`                                         | Blocks the site from being framed (clickjacking).                                      |
+| `X-Content-Type-Options`    | `nosniff`                                      | Stops browsers from MIME-sniffing responses.                                           |
+| `X-XSS-Protection`          | `1; mode=block`                                | Legacy reflected-XSS filter for older browsers.                                        |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | Forces HTTPS for one year, including subdomains.                                       |
+| `Content-Security-Policy`   | see below                                      | Restricts which origins scripts, styles, fonts, images, and connections may load from. |
 
 ```
 default-src 'self';
@@ -499,9 +523,9 @@ This repo's `documentation/e2e/smoke-console.spec.ts` Playwright suite (`bun run
 
 Deployment success and failure alerts are sent directly from `.github/workflows/deploy.yml` via the `notify` job (`Deploy Status Notification`). The job always runs after `build` and `deploy` (`if: always()`), so the team is notified whether the pipeline succeeds or fails.
 
-| Outcome | Channels | Payload includes |
-|---|---|---|
-| Build + deploy both succeed | Slack and/or Discord | Branch, commit, actor, site URL, Actions run URL |
+| Outcome                            | Channels             | Payload includes                                                 |
+| ---------------------------------- | -------------------- | ---------------------------------------------------------------- |
+| Build + deploy both succeed        | Slack and/or Discord | Branch, commit, actor, site URL, Actions run URL                 |
 | Build or deploy fails / is skipped | Slack and/or Discord | Branch, commit, actor, build/deploy job results, Actions run URL |
 
 Webhooks are optional. If neither secret is set, the notify job logs a setup hint and exits successfully so deployments are never blocked by missing notification config.

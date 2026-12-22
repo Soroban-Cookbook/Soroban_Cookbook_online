@@ -6,7 +6,7 @@ version = 4
 name = "access-control"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -25,7 +25,7 @@ dependencies = [
 name = "airdrop-bitmap"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -198,7 +198,7 @@ checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 name = "authorization"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -211,7 +211,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 name = "balance-snapshot"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -236,7 +236,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 name = "batch-ops"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -339,21 +339,21 @@ checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
 name = "constant-product-amm"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "constructor-init"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "contract-factory"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -366,7 +366,7 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 name = "counter"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -413,14 +413,14 @@ dependencies = [
 name = "cross-contract"
 version = "0.0.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "crowdfund"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -518,14 +518,14 @@ name = "custom-account"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek 3.0.0",
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "custom-types"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -680,7 +680,7 @@ checksum = "f678cf4a922c215c63e0de95eb1ff08a958a81d47e485cf9da1e27bf6305cfa5"
 name = "dutch-auction"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -789,7 +789,7 @@ dependencies = [
 name = "emergency-stop"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -822,7 +822,7 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 name = "error-handling"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -835,14 +835,14 @@ checksum = "2bfcf67fea2815c2fc3b90873fae90957be12ff417335dfadc7f52927feb03b2"
 name = "escrow-basic"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "escrow-multiparty"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -855,14 +855,14 @@ checksum = "40404c3f5f511ec4da6fe866ddf6a717c309fdbb69fbbad7b0f3edab8f2e835f"
 name = "events-catalog"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "faucet"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -897,7 +897,7 @@ checksum = "5baebc0774151f905a1a2cc41989300b1e6fbb29aff0ceffa1064fdd3088d582"
 name = "flash-loan"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -958,7 +958,7 @@ dependencies = [
 name = "governor"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1022,7 +1022,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 name = "hello-world"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1053,7 +1053,7 @@ dependencies = [
 name = "htlc-swap"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1175,7 +1175,7 @@ dependencies = [
 name = "lending"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1211,7 +1211,7 @@ dependencies = [
 name = "marketplace"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1224,28 +1224,35 @@ checksum = "88904434abc2901f197fe8cc55f0445e7ded921dba5911dad2e2b39b48e663c4"
 name = "merkle-proof"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "multi-token-vault"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "multisig-timelock-upgrade"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "multisig-wallet"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "nft"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1303,7 +1310,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 name = "oracle-consumer"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1322,7 +1329,7 @@ dependencies = [
 name = "pagination"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1335,14 +1342,14 @@ checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 name = "pausable-token"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "payment-splitter"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1390,7 +1397,7 @@ dependencies = [
 name = "price-oracle"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1451,17 +1458,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "randomness"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "rate-limit"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "reentrancy-guard"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1488,14 +1502,14 @@ dependencies = [
 name = "refundable-deposit"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "registry"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1512,7 +1526,7 @@ dependencies = [
 name = "royalty-splitter"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 27.0.6",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1534,7 +1548,7 @@ checksum = "b39cdef0fa800fc44525c84ccb54a029961a8215f9619753635a9c0d2538d46d"
 name = "sac-client"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1725,21 +1739,21 @@ checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
 name = "simple-dao"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "simple-voting"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "single-range-clmm"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1756,18 +1770,6 @@ checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
 
 [[package]]
 name = "soroban-builtin-sdk-macros"
-version = "27.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b77bc93d930032c487cb1506b6ed166b2af49db76d52678ec4887ac621ecce01"
-dependencies = [
- "itertools",
- "proc-macro2",
- "quote",
- "syn",
-]
-
-[[package]]
-name = "soroban-builtin-sdk-macros"
 version = "28.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86ffd329211a50add3965a8f4a8f70e24fc5c8268c945566ab963029b12dce40"
@@ -1776,25 +1778,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
-]
-
-[[package]]
-name = "soroban-env-common"
-version = "27.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b22e9981cdd444f3aa6734bc58d76195bf7eca3ccf1dd432b875af5d02da068"
-dependencies = [
- "arbitrary",
- "crate-git-revision 0.0.6",
- "ethnum",
- "num-derive",
- "num-traits",
- "serde",
- "soroban-env-macros 27.0.1",
- "soroban-wasmi",
- "static_assertions",
- "stellar-xdr 27.0.0",
- "wasmparser",
 ]
 
 [[package]]
@@ -1809,21 +1792,11 @@ dependencies = [
  "num-derive",
  "num-traits",
  "serde",
- "soroban-env-macros 28.0.2",
+ "soroban-env-macros",
  "soroban-wasmi",
  "static_assertions",
- "stellar-xdr 28.0.0",
+ "stellar-xdr",
  "wasmparser",
-]
-
-[[package]]
-name = "soroban-env-guest"
-version = "27.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b6072f99ca6bf8e8d5b04e05d083dac785e5357d9c0f36a6658f819c2fd7d67"
-dependencies = [
- "soroban-env-common 27.0.1",
- "static_assertions",
 ]
 
 [[package]]
@@ -1832,45 +1805,8 @@ version = "28.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d383176b27bb286f718ab0ff5713bd9b01132089151266359bd9b20f38684cf"
 dependencies = [
- "soroban-env-common 28.0.2",
+ "soroban-env-common",
  "static_assertions",
-]
-
-[[package]]
-name = "soroban-env-host"
-version = "27.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2c06afd7c75ce150ce53e4d77a77645b18e3fb61856a0ddc42bfcecdc39fa3b9"
-dependencies = [
- "ark-bls12-381",
- "ark-bn254",
- "ark-ec",
- "ark-ff",
- "ark-serialize",
- "curve25519-dalek 5.0.0",
- "ecdsa",
- "ed25519-dalek 2.2.0",
- "elliptic-curve",
- "generic-array",
- "getrandom",
- "hex-literal",
- "hmac",
- "k256",
- "num-derive",
- "num-integer",
- "num-traits",
- "p256",
- "rand",
- "rand_chacha",
- "sec1",
- "sha2 0.10.9",
- "sha3",
- "soroban-builtin-sdk-macros 27.0.1",
- "soroban-env-common 27.0.1",
- "soroban-wasmi",
- "static_assertions",
- "stellar-strkey 0.0.13",
- "wasmparser",
 ]
 
 [[package]]
@@ -1902,27 +1838,12 @@ dependencies = [
  "sec1",
  "sha2 0.10.9",
  "sha3",
- "soroban-builtin-sdk-macros 28.0.2",
- "soroban-env-common 28.0.2",
+ "soroban-builtin-sdk-macros",
+ "soroban-env-common",
  "soroban-wasmi",
  "static_assertions",
  "stellar-strkey 0.0.13",
  "wasmparser",
-]
-
-[[package]]
-name = "soroban-env-macros"
-version = "27.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "647811bdd28a3ec40296987f6635781e5e1141c8f5affbbd53ba12b6295b7bb6"
-dependencies = [
- "itertools",
- "proc-macro2",
- "quote",
- "serde",
- "serde_json",
- "stellar-xdr 27.0.0",
- "syn",
 ]
 
 [[package]]
@@ -1936,22 +1857,8 @@ dependencies = [
  "quote",
  "serde",
  "serde_json",
- "stellar-xdr 28.0.0",
+ "stellar-xdr",
  "syn",
-]
-
-[[package]]
-name = "soroban-ledger-snapshot"
-version = "27.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b59883d8bd0d1aed8d57579a9974ab88eaf787dd0a1af104f6881b5707450558"
-dependencies = [
- "serde",
- "serde_json",
- "serde_with",
- "soroban-env-common 27.0.1",
- "soroban-env-host 27.0.1",
- "thiserror",
 ]
 
 [[package]]
@@ -1963,33 +1870,9 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_with",
- "soroban-env-common 28.0.2",
- "soroban-env-host 28.0.2",
+ "soroban-env-common",
+ "soroban-env-host",
  "thiserror",
-]
-
-[[package]]
-name = "soroban-sdk"
-version = "27.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c3f21971c84fcfb08957e3e8f5a9a70f134cb07ad9ee053ac7e6d7a887a82af"
-dependencies = [
- "arbitrary",
- "bytes-lit",
- "crate-git-revision 0.0.9",
- "ctor",
- "derive_arbitrary",
- "ed25519-dalek 2.2.0",
- "rand",
- "rustc_version",
- "serde",
- "serde_json",
- "soroban-env-guest 27.0.1",
- "soroban-env-host 27.0.1",
- "soroban-ledger-snapshot 27.0.6",
- "soroban-sdk-macros 27.0.6",
- "stellar-strkey 0.0.16",
- "visibility",
 ]
 
 [[package]]
@@ -2008,32 +1891,12 @@ dependencies = [
  "rustc_version",
  "serde",
  "serde_json",
- "soroban-env-guest 28.0.2",
- "soroban-env-host 28.0.2",
- "soroban-ledger-snapshot 28.0.0",
- "soroban-sdk-macros 28.0.0",
+ "soroban-env-guest",
+ "soroban-env-host",
+ "soroban-ledger-snapshot",
+ "soroban-sdk-macros",
  "stellar-strkey 0.0.16",
  "visibility",
-]
-
-[[package]]
-name = "soroban-sdk-macros"
-version = "27.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3bd4a847273d749807fe2eb52e2b9c1917ee482cd6a39465cad5c389548996ad"
-dependencies = [
- "darling 0.20.11",
- "heck",
- "itertools",
- "macro-string",
- "proc-macro2",
- "quote",
- "sha2 0.10.9",
- "soroban-env-common 27.0.1",
- "soroban-spec 27.0.6",
- "soroban-spec-rust 27.0.6",
- "stellar-xdr 27.0.0",
- "syn",
 ]
 
 [[package]]
@@ -2049,24 +1912,11 @@ dependencies = [
  "proc-macro2",
  "quote",
  "sha2 0.10.9",
- "soroban-env-common 28.0.2",
- "soroban-spec 28.0.0",
- "soroban-spec-rust 28.0.0",
- "stellar-xdr 28.0.0",
+ "soroban-env-common",
+ "soroban-spec",
+ "soroban-spec-rust",
+ "stellar-xdr",
  "syn",
-]
-
-[[package]]
-name = "soroban-spec"
-version = "27.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "473404322827b285cbcd87517f365986bd63af7842c78b2a86ee061715fda61e"
-dependencies = [
- "base64",
- "sha2 0.10.9",
- "stellar-xdr 27.0.0",
- "thiserror",
- "wasmparser",
 ]
 
 [[package]]
@@ -2077,25 +1927,9 @@ checksum = "2f48c8e183fc140ccd89e1fe1663cc605fb18641967c0bb591f64887599fde59"
 dependencies = [
  "base64",
  "sha2 0.10.9",
- "stellar-xdr 28.0.0",
+ "stellar-xdr",
  "thiserror",
  "wasmparser",
-]
-
-[[package]]
-name = "soroban-spec-rust"
-version = "27.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f25698b6ce2125850a9ef075cf9ba1e8d25b4cfa0c46aca42dadd80cc29d881"
-dependencies = [
- "prettyplease",
- "proc-macro2",
- "quote",
- "sha2 0.10.9",
- "soroban-spec 27.0.6",
- "stellar-xdr 27.0.0",
- "syn",
- "thiserror",
 ]
 
 [[package]]
@@ -2108,8 +1942,8 @@ dependencies = [
  "proc-macro2",
  "quote",
  "sha2 0.10.9",
- "soroban-spec 28.0.0",
- "stellar-xdr 28.0.0",
+ "soroban-spec",
+ "stellar-xdr",
  "syn",
  "thiserror",
 ]
@@ -2131,7 +1965,7 @@ dependencies = [
 name = "soulbound-token"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -2160,7 +1994,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 name = "staking"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -2192,25 +2026,6 @@ dependencies = [
 
 [[package]]
 name = "stellar-xdr"
-version = "27.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05ff843326969bdf1ef673dcdba94c08f4a3c8f1e58d6e6ef39b1bd4f749179a"
-dependencies = [
- "arbitrary",
- "base64",
- "cfg_eval",
- "crate-git-revision 0.0.6",
- "escape-bytes",
- "ethnum",
- "hex",
- "serde",
- "serde_with",
- "sha2 0.10.9",
- "stellar-strkey 0.0.13",
-]
-
-[[package]]
-name = "stellar-xdr"
 version = "28.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f93d09ff8b9f919b084f664003c4c546ac66a76affd5429460dbe29f4b326f8e"
@@ -2232,14 +2047,14 @@ dependencies = [
 name = "storage-ttl"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "stream-payment"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -2319,14 +2134,14 @@ dependencies = [
 name = "timelock-vault"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "tiny-contract"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -2348,42 +2163,42 @@ checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 name = "token-snapshot"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "token-transfer"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "token-vesting"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "token-wrapper"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "ttl-bumper"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
 name = "twap-helper"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -2402,7 +2217,7 @@ checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
 name = "upgradeable"
 version = "0.1.0"
 dependencies = [
- "soroban-sdk 28.0.0",
+ "soroban-sdk",
 ]
 
 [[package]]
