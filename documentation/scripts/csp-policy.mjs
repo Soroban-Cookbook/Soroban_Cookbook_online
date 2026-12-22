@@ -15,6 +15,7 @@ export const CSP_DIRECTIVES = {
     'https://www.googletagmanager.com',
     'https://www.google-analytics.com',
     'https://www.clarity.ms',
+    'https://unpkg.com',
   ],
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': [
@@ -41,7 +42,7 @@ export const CSP_DIRECTIVES = {
   'form-action': ["'self'"],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
-  'worker-src': ["'self'"],
+  'worker-src': ["'self'", 'blob:'],
   // frame-ancestors is HTTP-header-only (browsers ignore/warn in <meta>):
   'frame-ancestors': ["'none'"],
 };
