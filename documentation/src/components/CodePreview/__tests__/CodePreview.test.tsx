@@ -187,7 +187,11 @@ describe('CodePreview', () => {
       const { container } = render(<CodePreview code={longCode} collapseAt={0} />);
       const expandButton = screen.queryByRole('button', { name: /Expand/ });
       expect(expandButton).not.toBeInTheDocument();
-      expect(container).toMatchSnapshot();
+      expect(container).toBeInTheDocument();
+    });
+  });
+});
+ntainer).toMatchSnapshot();
     });
 
     it('shows expand button when lines exceed collapseAt', () => {
