@@ -1,14 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/** process.env with undefined values dropped, for Playwright's env typing. */
-function stringEnv(): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(process.env).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined,
-    ),
-  );
-}
-
 /**
  * Cross-browser smoke-test configuration.
  *

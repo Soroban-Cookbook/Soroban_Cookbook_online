@@ -6,7 +6,7 @@
  * - documentation/docusaurus.config.ts
  *
  * Ensures:
- * 1. Single source of truth (matches CANONICAL_CSP_HEADER and CANONICAL_CSP_META from csp-policy.mjs)
+ * 1. Single source of truth (vercel.json and static/_headers match CANONICAL_CSP_HEADER from csp-policy.mjs)
  * 2. 'unsafe-inline' is absent from script-src
  * 3. connect-src is restricted to specific trusted origins (no wildcard https:)
  * 4. form-action is restricted to 'self' (no wildcard https:)
@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { CANONICAL_CSP_HEADER, CANONICAL_CSP_META } from './csp-policy.mjs';
+import { CANONICAL_CSP_HEADER } from './csp-policy.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const docRoot = path.resolve(__dirname, '..');
@@ -27,20 +27,20 @@ let errors = [];
 
 function checkFileForPermissiveCSP(filePath, content) {
   // Check script-src does not allow unsafe-inline
-  const scriptSrcMatch = content.match(/script-src[^;,\"\n]+/i);
+  const scriptSrcMatch = content.match(/script-src[^;,"\n]+/i);
   if (scriptSrcMatch && scriptSrcMatch[0].includes("'unsafe-inline'")) {
     errors.push(`${filePath}: script-src contains 'unsafe-inline'`);
   }
 
   // Check connect-src does not have permissive https: wildcard
-  const connectSrcMatch = content.match(/connect-src[^;,\"\n]+/i);
-  if (connectSrcMatch && /\bhttps:\s*($|;|,|\"|\')/.test(connectSrcMatch[0])) {
+  const connectSrcMatch = content.match(/connect-src[^;,"\n]+/i);
+  if (connectSrcMatch && /\bhttps:\s*($|;|,|"|')/.test(connectSrcMatch[0])) {
     errors.push(`${filePath}: connect-src contains overly permissive 'https:' wildcard`);
   }
 
   // Check form-action does not have permissive https: wildcard
-  const formActionMatch = content.match(/form-action[^;,\"\n]+/i);
-  if (formActionMatch && /\bhttps:\s*($|;|,|\"|\')/.test(formActionMatch[0])) {
+  const formActionMatch = content.match(/form-action[^;,"\n]+/i);
+  if (formActionMatch && /\bhttps:\s*($|;|,|"|')/.test(formActionMatch[0])) {
     errors.push(`${filePath}: form-action contains overly permissive 'https:' wildcard`);
   }
 }
