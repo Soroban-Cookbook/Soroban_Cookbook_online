@@ -11,6 +11,8 @@
 
 set -euo pipefail
 
+rustup target add wasm32-unknown-unknown || true
+
 EXAMPLES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../examples" && pwd)"
 PASS=0
 FAIL=0
