@@ -86,6 +86,7 @@ const sidebars: SidebarsConfig = {
         'patterns/cross-contract',
         'patterns/escrow-basic',
         'patterns/escrow-multiparty',
+        'patterns/refundable-deposit',
         'patterns/multi-token-vault',
         'patterns/batch-operations',
         'patterns/optimization-playbook',
@@ -104,6 +105,7 @@ const sidebars: SidebarsConfig = {
         'patterns/oracle-price-source',
         'patterns/token-vesting',
         'patterns/multisig-wallet',
+        'patterns/ttl-bumper',
       ],
     },
     {
