@@ -27,6 +27,7 @@ members = [
     "lending",
     "marketplace",
     "merkle-proof",
+    "nft",
     "multi-token-vault",
     "multisig-timelock-upgrade",
     "multisig-wallet",
