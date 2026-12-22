@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import type { VideoProvider } from './types';
 import {
+  isAllowedEmbedUrl,
   extractYouTubeId,
   extractVimeoId,
   detectProvider,
@@ -97,7 +98,7 @@ describe('VideoPlayer utilities', () => {
   describe('getEmbedUrl', () => {
     it('should generate YouTube embed URL', () => {
       const url = getEmbedUrl('youtube', 'dQw4w9WgXcQ');
-      expect(url).toBe('https://www.youtube.com/embed/dQw4w9WgXcQ');
+      expect(url).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
     });
 
     it('should generate Vimeo embed URL', () => {
@@ -118,7 +119,7 @@ describe('VideoPlayer utilities', () => {
       expect(result).toEqual({
         provider: 'youtube',
         videoId: 'dQw4w9WgXcQ',
-        embedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
       });
     });
 
@@ -161,5 +162,25 @@ describe('VideoPlayer utilities', () => {
     it('should return true for direct Vimeo ID', () => {
       expect(isValidVideoUrl('123456789')).toBe(true);
     });
+  });
+});
+
+describe('embed URL allowlist and malformed input', () => {
+  it('accepts allowlisted embed URLs', () => {
+    expect(isAllowedEmbedUrl('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')).toBe(true);
+    expect(isAllowedEmbedUrl('https://player.vimeo.com/video/123')).toBe(true);
+  });
+
+  it('rejects other origins, schemes and odd paths', () => {
+    expect(isAllowedEmbedUrl('https://www.youtube.com/embed/abc')).toBe(false);
+    expect(isAllowedEmbedUrl('https://www.youtube-nocookie.com.evil.com/embed/abc')).toBe(false);
+    expect(isAllowedEmbedUrl('https://www.youtube-nocookie.com@evil.com/embed/abc')).toBe(false);
+    expect(isAllowedEmbedUrl('javascript:alert(1)')).toBe(false);
+    expect(isAllowedEmbedUrl('not a url')).toBe(false);
+  });
+
+  it('rejects video IDs with special characters', () => {
+    expect(parseVideoUrl('https://youtu.be/abc%2F..%2Fdef12345')).toBeNull();
+    expect(parseVideoUrl('https://www.youtube.com/watch?v="><script>')).toBeNull();
   });
 });

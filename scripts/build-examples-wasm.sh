@@ -66,6 +66,8 @@ fi
 # (not wasm-target-specific — they fail `cargo build`/`cargo test` on any
 # target). Tracked separately; skipped here so one broken legacy example
 # doesn't block this job from doing its job for the other ~30 crates.
+# SDK v28+ requires 'stellar contract build' (or the wasm32v1-none target)
+# so the build script can detect the CLI and emit compatible Wasm binaries.
 SKIP_EXAMPLES=(cross-contract)
 
 is_skipped() {
@@ -160,8 +162,15 @@ for dir in "${EXAMPLE_DIRS[@]}"; do
 
   build_one "$dir/Cargo.toml" "$name"
   echo ""
+done
 
-  # Companion crates that live outside the main workspace (their own
+log_info "Build complete: ${PASS} passed, ${FAIL} failed"
+if [ "$FAIL" -gt 0 ]; then
+  echo "" >&2
+  echo "FAILED EXAMPLES: ${FAILED_EXAMPLES[*]}" >&2
+  exit 1
+fi
+ompanion crates that live outside the main workspace (their own
   # Cargo.toml, own target dir) and must be built separately — mirrors the
   # equivalent handling in test-examples.sh.
   if [ "$name" = "upgradeable" ] && [ -f "$dir/v2/Cargo.toml" ]; then

@@ -32,6 +32,7 @@ export default class AnalyticsErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    // eslint-disable-next-line no-console -- error boundaries must surface caught errors
     console.error(
       `[AnalyticsErrorBoundary] Error in ${this.props.componentName}:`,
       error,
@@ -41,6 +42,7 @@ export default class AnalyticsErrorBoundary extends React.Component<
     // Report to Sentry if available
     this.reportToSentry(error, errorInfo).catch(() => {
       // Sentry reporting failed - this is expected if Sentry is not configured
+      // eslint-disable-next-line no-console -- diagnostic for a failed Sentry report
       console.warn(
         `[AnalyticsErrorBoundary] Failed to report error to Sentry for ${this.props.componentName}`,
       );

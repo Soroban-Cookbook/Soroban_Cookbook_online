@@ -1,0 +1,211 @@
+---
+title: Merkle Proof Airdrop
+description: Commit a large airdrop allowlist as a single 32-byte Merkle root and verify each claim with a proof.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="merkle-proof"
+  difficulty="advanced"
+  category="Token"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+An airdrop allowlist with thousands of entries is expensive to store on-chain one entry at a time. This contract stores only the **Merkle root** of the list, a single 32-byte hash. Each claimant sends their own entry (index, address, amount) and a short **proof**. The contract rebuilds the root from them, and the claim is accepted only if it matches.
+
+On-chain storage stays the same size however long the list is: the root plus a claim bitmap. Each claim costs `O(log n)` hashes. For short lists, the simpler [Airdrop Claim Bitmap](./airdrop-bitmap.mdx) avoids generating proofs off-chain.
+
+:::note[Records claims only]
+
+This contract checks proofs, marks entries as claimed, and emits an event. It does **not** transfer tokens. A real airdrop would make the token transfer in `claim` after `mark_claimed`.
+
+:::
+
+## How it works
+
+### The leaf
+
+Each allowlist entry is a `Leaf`. The off-chain operator hashes every leaf, builds the tree, and publishes each claimant's proof:
+
+```rust
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Leaf {
+    /// Allowlist position of this entry, 0-based. Claims are tracked per
+    /// index so two different addresses cannot share one entry.
+    pub index: u32,
+    /// Address allowed to claim this entry.
+    pub claimant: Address,
+    /// Token amount this entry may claim.
+    pub amount: i128,
+}
+```
+
+The leaf hash puts a domain tag in front of fixed-width fields. A leaf built for another scheme cannot be replayed here, and no two different leaves encode to the same bytes:
+
+```rust
+fn leaf_hash(env: &Env, leaf: &Leaf) -> BytesN<32> {
+    // Canonical, deterministic identity bytes for the claimant: its strkey
+    // encoding (base32 of type byte + payload + checksum).
+    let claimant_bytes = leaf.claimant.to_string().to_bytes();
+
+    let mut buf = Bytes::from_slice(env, DOMAIN_TAG);
+    buf.extend_from_array(&leaf.index.to_be_bytes());
+    buf.extend_from_array(&claimant_bytes.len().to_be_bytes());
+    buf.append(&claimant_bytes);
+    buf.extend_from_array(&leaf.amount.to_be_bytes());
+    env.crypto().sha256(&buf).into()
+}
+```
+
+### `init`: commit the allowlist
+
+`init` stores the admin, the root and an empty claim bitmap. It can run only once:
+
+```rust
+    pub fn init(env: Env, admin: Address, merkle_root: BytesN<32>) -> Result<(), Error> {
+        if env.storage().instance().has(&DataKey::MerkleRoot) {
+            return Err(Error::AlreadyInitialized);
+        }
+        admin.require_auth();
+
+        env.storage().instance().set(&DataKey::Admin, &admin);
+        env.storage()
+            .instance()
+            .set(&DataKey::MerkleRoot, &merkle_root);
+        env.storage()
+            .instance()
+            .set(&DataKey::ClaimedBits, &Map::<u32, u32>::new(&env));
+
+        Ok(())
+    }
+```
+
+### `claim`: verify the proof
+
+The proof is two parallel vectors: the sibling hash at each tree level, and whether that sibling is the left operand. `claim` checks the claimed bit first, then requires the claimant's signature, then rebuilds the root:
+
+```rust
+        // Each allowlist entry may be claimed exactly once.
+        if Self::has_claimed(env.clone(), leaf.index) {
+            return Err(Error::AlreadyClaimed);
+        }
+
+        // The claimant must authorise the claim on behalf of their address.
+        leaf.claimant.require_auth();
+
+        // Recompute the root from the leaf and proof.
+        let computed = compute_root(&env, &leaf, &sibling_hashes, &sibling_is_left)?;
+        if computed != root {
+            return Err(Error::InvalidProof);
+        }
+
+        mark_claimed(&env, leaf.index);
+```
+
+`compute_root` rejects malformed proofs up front: vectors of different lengths, or a proof deeper than 32 levels, which no `u32`-indexed tree can have. It then hashes upward one level at a time:
+
+```rust
+    let mut current: BytesN<32> = leaf_hash(env, leaf);
+
+    for i in 0..sibling_hashes.len() {
+        let sibling = sibling_hashes.get(i).ok_or(Error::MalformedProof)?;
+        let parent = if sibling_is_left.get(i).ok_or(Error::MalformedProof)? {
+            hash_pair(env, &sibling, &current)
+        } else {
+            hash_pair(env, &current, &sibling)
+        };
+        current = parent;
+    }
+```
+
+When a level has an odd number of nodes, the last node is hashed with itself. The off-chain tree builder must use the same rule, or no proof for that node will verify.
+
+### The claim bitmap
+
+Claims are recorded as bits packed into 32-bit words in a `Map<u32, u32>`. Entry `i` is bit `i % 32` of word `i / 32`:
+
+```rust
+fn mark_claimed(env: &Env, index: u32) {
+    let mut bits = claimed_bits(env);
+    let word_index = index / 32;
+    let word = bits.get(word_index).unwrap_or(0);
+    bits.set(word_index, word | (1u32 << (index % 32)));
+    env.storage().instance().set(&DataKey::ClaimedBits, &bits);
+}
+```
+
+### `reset`: recover from a bad root
+
+`reset` lets the admin wipe the contract and call `init` again, but **only while no entry has been claimed**:
+
+```rust
+        let bits: Map<u32, u32> = claimed_bits(&env);
+        if has_any_claim(&bits) {
+            return Err(Error::AlreadyClaimed);
+        }
+```
+
+## Storage and auth
+
+All three keys live in **instance** storage:
+
+| Key | Type | Contents |
+| --- | --- | --- |
+| `DataKey::Admin` | Instance | Address that called `init`; the only address that can `reset`. |
+| `DataKey::MerkleRoot` | Instance | The 32-byte allowlist commitment. |
+| `DataKey::ClaimedBits` | Instance | `Map<u32, u32>` of claim bits, 32 entries per word. |
+
+| Function | Who must authorise |
+| --- | --- |
+| `init` | `admin` (the address being stored). |
+| `claim` | `leaf.claimant`. The proof shows the leaf is on the list, and the signature shows the caller owns that address. |
+| `reset` | The stored admin. |
+| `merkle_root`, `has_claimed` | Nobody (read-only). |
+
+## Gotchas
+
+### Changing the root after claims have started
+
+The contract does not let you do this. There is no function to replace the root, `init` fails once a root exists, and `reset` returns `AlreadyClaimed` as soon as any bit is set. Once the first claim lands, the allowlist is fixed.
+
+That rule exists because claim bits are keyed by **leaf index**, not by who owns the leaf. If you swapped in a new tree whose entries were ordered differently:
+
+- A claimant who already claimed index 3 under the old root could appear at index 7 under the new one and claim **again**, because bit 7 is unset.
+- Whoever is at index 3 in the new tree could **never** claim, because bit 3 is already set.
+- Proofs already handed out for the old tree would all fail with `InvalidProof`.
+
+If you need to change the allowlist after claims have started, deploy a fresh contract, or key the claim bits by root or round, for example `(root, index)`, so old claims cannot collide with new ones.
+
+### Anyone can call `init` first
+
+`init` checks that the `admin` argument signed. It does not check who that admin is. Between deployment and `init`, anyone can call `init` with their own address and root. Deploy and initialize in the same transaction, or use a constructor: [Constructor vs. Initialize](./constructor-init.mdx) explains the difference.
+
+### Instance storage grows with the list
+
+`ClaimedBits` sits in instance storage, which is loaded on every call to the contract. At 32 claims per word that is fine for thousands of entries. For very large allowlists, store each word under its own persistent key, `DataKey::Claimed(word_index)`, so a claim loads only the word it touches. Instance data shares the contract instance's TTL. Extend it with `env.storage().instance().extend_ttl(...)`, or the contract will be archived and every call will fail until it is restored.
+
+### Use the same tree rules off-chain
+
+The leaf encoding, the left/right flags and the odd-node rule must match exactly between the off-chain builder and `compute_root`. The `Tree` helper in the crate's tests is a reference implementation of the builder.
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/merkle-proof/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh merkle-proof
+```
+
+The tests cover a valid claim, tampered and forged proofs, a mismatched claimant, a double claim, multi-level and odd-node trees, and `reset` before and after a claim.
+
+Source: [`examples/merkle-proof`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/merkle-proof)

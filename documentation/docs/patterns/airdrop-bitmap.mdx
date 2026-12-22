@@ -1,0 +1,152 @@
+---
+title: Airdrop Claim Bitmap
+description: Track which airdrop recipients have claimed using one bit per recipient instead of one storage entry per address.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="airdrop-bitmap"
+  difficulty="beginner"
+  category="Token"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+An airdrop has to remember who has already claimed, or the same recipient can claim twice. This example records each claim as **one bit** in a packed byte array: recipient number `i` owns bit `i % 8` of byte `i / 8`. A set bit means "already claimed", so 10,000 recipients fit in 1,250 bytes.
+
+The problem it solves is cost. The obvious design, one storage entry per claimant address, makes you pay for, and keep alive, thousands of separate ledger entries. A bitmap packs the same information into a few entries.
+
+:::note[Pure data structure, not a deployable contract]
+
+The whole crate is compiled only for tests (`#![cfg(test)]`) and uses a plain Rust `Vec<u8>`. It shows the bit arithmetic on its own. [Storage and auth](#storage-and-auth) explains what changes when you move it into a contract, and the [Merkle Proof Airdrop](./merkle-proof.mdx) page shows a contract that stores a claim bitmap on-chain.
+
+:::
+
+## How it works
+
+### The bitmap
+
+The struct wraps a byte vector. `new` allocates enough bytes for `max_claimers` bits, rounding up to a whole byte:
+
+```rust
+#[derive(Clone, Debug)]
+pub struct AirdropBitmap {
+    // Bitmap stored as a bitfield in a Vec<u8>.
+    // Each bit position corresponds to a claimer's sequential index.
+    claims: Vec<u8>,
+}
+
+impl AirdropBitmap {
+    /// Creates a new bitmap with enough bits for `max_claimers` claimers.
+    pub fn new(max_claimers: u32) -> Self {
+        let bytes_needed = ((max_claimers + 7) / 8) as usize;
+        AirdropBitmap {
+            claims: vec![0u8; bytes_needed],
+        }
+    }
+```
+
+### Claiming
+
+`claim` turns the index into a byte position and a bit offset. It grows the vector if the index is past the end, rejects the claim if the bit is already set, and then sets the bit:
+
+```rust
+    pub fn claim(&mut self, claimer_index: u32) {
+        let byte_index = claimer_index / 8;
+        let bit_offset = claimer_index % 8;
+
+        // Extend bitmap if needed
+        if byte_index as usize >= self.claims.len() {
+            self.claims.resize(byte_index as usize + 1, 0u8);
+        }
+
+        // Check if already claimed
+        let byte = self.claims[byte_index as usize];
+        if (byte & (1u8 << bit_offset)) != 0 {
+            panic!("Airdrop already claimed by index {claimer_index}");
+        }
+
+        // Set the bit
+        self.claims[byte_index as usize] = byte | (1u8 << bit_offset);
+    }
+```
+
+### Checking a claim
+
+`has_claimed` reads the same bit. An index past the end of the vector has never been written, so it reports `false` instead of panicking:
+
+```rust
+    pub fn has_claimed(&self, claimer_index: u32) -> bool {
+        let byte_index = claimer_index / 8;
+        let bit_offset = claimer_index % 8;
+
+        if byte_index as usize >= self.claims.len() {
+            return false;
+        }
+
+        let byte = self.claims[byte_index as usize];
+        (byte & (1u8 << bit_offset)) != 0
+    }
+```
+
+The tests cover single claims, ten claimants in a row, and a double claim that must panic with `Airdrop already claimed by index 0`.
+
+## Storage and auth
+
+The example itself uses no contract storage and no authorization, because it is not a contract. When you put the bitmap into a contract, use these choices:
+
+| Data | Storage type | Why |
+| --- | --- | --- |
+| Claim bitmap chunks, for example `DataKey::Claimed(chunk_index)` | **Persistent** | Losing a claim record would let someone claim again, so it must never be dropped silently. |
+| Airdrop configuration (admin, token, allowlist commitment) | **Instance** | Small, contract-wide values that live as long as the contract. |
+
+| Call | Who must authorise |
+| --- | --- |
+| Claim | The claimant, with `claimant.require_auth()`. The contract must also check that the index belongs to that claimant, for example with a Merkle proof or an admin-registered index. Otherwise anyone can set someone else's bit and lock them out. |
+| Set up the airdrop | The admin who funds it. |
+| Read whether an index has claimed | Nobody. It is a read-only query. |
+
+## Gotchas
+
+### Why a bitmap is cheaper than one entry per claimant
+
+Every Soroban ledger entry has a fixed cost on top of its data. You pay for its key (an `Address` key is far larger than one bit), its write fee, and **rent**: each entry has its own time to live (TTL) that someone has to keep extending. Ten thousand claimants stored as `DataKey::Claimed(Address)` means ten thousand entries to write, pay rent on, and keep alive.
+
+The bitmap stores the same yes/no answer in one bit:
+
+| Claimants | One entry per claimant | Bitmap |
+| --- | --- | --- |
+| 1,000 | 1,000 entries | 125 bytes |
+| 10,000 | 10,000 entries | 1,250 bytes |
+
+Each claim also touches only one small entry, so the transaction footprint stays the same size however many people have claimed before.
+
+### Chunk the bitmap in a real contract
+
+Do not store the whole bitmap as one value. Ledger entries have a maximum size set by the network, and rewriting one large entry on every claim costs more as the airdrop grows. Split it into fixed-size chunks keyed by `index / bits_per_chunk`, so each claim reads and writes one chunk.
+
+### Capacity is not enforced
+
+`new(max_claimers)` only pre-allocates. `claim` resizes the vector for any larger index, so an index past `max_claimers` is accepted. If your airdrop has a fixed recipient count, check the index against it before you set a bit.
+
+### Indexes must be bound to claimants
+
+A bit records only that "index 42 is spent". Nothing in the bitmap says who index 42 is. Pair it with something that proves the caller owns the index, such as the Merkle proof in [Merkle Proof Airdrop](./merkle-proof.mdx).
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/airdrop-bitmap/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh airdrop-bitmap
+```
+
+Source: [`examples/airdrop-bitmap`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/airdrop-bitmap)

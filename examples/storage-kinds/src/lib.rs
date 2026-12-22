@@ -67,10 +67,7 @@ mod tests {
     extern crate std;
 
     use super::*;
-    use soroban_sdk::testutils::{
-        storage::{Instance as _, Persistent as _, Temporary as _},
-        Ledger as _,
-    };
+    use soroban_sdk::testutils::Ledger as _;
 
     fn setup() -> (Env, soroban_sdk::Address) {
         let env = Env::default();

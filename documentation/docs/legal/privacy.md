@@ -55,15 +55,16 @@ is removed, so avoid putting secrets in URLs.
 
 Retention and contact details follow the operator's Sentry project settings.
 <!-- PLACEHOLDER: State the operator's Sentry data-retention period and the privacy contact for Sentry-related requests once known. -->
+
 See the [canonical Privacy Policy](/privacy) (Error monitoring, Third-party
 services, and Data retention rows) for the maintained disclosure.
 
 ## Newsletter submissions
 
 The newsletter form sends your trimmed email address only when the site has a
-valid HTTPS `NEWSLETTER_ENDPOINT` configured. It sends a JSON POST with an
-`X-CSRF-Token` header; the token is kept in browser session storage to help
-protect the request. The endpoint is configured by the site operator, and its
+valid HTTPS `NEWSLETTER_ENDPOINT` configured, as a JSON POST. Nothing is kept
+in browser storage for this request; protection against forged or abusive
+submissions is enforced by the endpoint. The endpoint is configured by the site operator, and its
 backend operator is responsible for processing and retaining submitted email
 addresses. The project may not store the address directly. Without a valid
 endpoint, the form displays a demo success message but sends no request and
