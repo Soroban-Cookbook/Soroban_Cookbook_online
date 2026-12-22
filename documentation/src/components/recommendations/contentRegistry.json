@@ -1711,6 +1711,26 @@
     "href": "/docs/patterns/pull-payment"
   },
   {
+    "id": "patterns/single-range-clmm",
+    "title": "Single-Range Concentrated Liquidity",
+    "description": "Understand a single-range concentrated-liquidity pool on Soroban — square-root price scaling, rounding, liquidity math, storage, and authorization.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 25,
+    "tags": [
+      "defi",
+      "liquidity",
+      "amm",
+      "math",
+      "auth",
+      "storage",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/single-range-clmm"
+  },
+  {
     "id": "patterns/soulbound-token",
     "title": "Soulbound Token",
     "description": "Non-transferable token contract for verifiable credentials, achievement badges, and identity anchors in Soroban smart contracts.",
@@ -1808,6 +1828,25 @@
       "tokens"
     ],
     "href": "/docs/patterns/token-wrapper"
+  },
+  {
+    "id": "patterns/twap-helper",
+    "title": "TWAP Helper",
+    "description": "Record price observations and compute a time-weighted average price on Soroban, including the sparse-observation limits and integer rounding.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 20,
+    "tags": [
+      "oracle",
+      "defi",
+      "math",
+      "price",
+      "auth",
+      "storage",
+      "errors"
+    ],
+    "href": "/docs/patterns/twap-helper"
   },
   {
     "id": "responsive/breakpoints",

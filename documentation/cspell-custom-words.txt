@@ -244,3 +244,6 @@ timelocks
 unwithdrawn
 usize
 venv
+
+CLMM
+clmm

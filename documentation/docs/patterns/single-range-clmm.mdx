@@ -1,0 +1,329 @@
+---
+time: 25
+sidebar_position: 32
+title: Single-Range Concentrated Liquidity
+description: Understand a single-range concentrated-liquidity pool on Soroban — square-root price scaling, rounding, liquidity math, storage, and authorization.
+difficulty: intermediate
+tags: [defi, liquidity, amm, math]
+keywords:
+  - concentrated liquidity
+  - CLMM
+  - single range
+  - sqrt price
+  - liquidity pool
+  - add_liquidity
+  - remove_liquidity
+  - swap_a_for_b
+  - swap_b_for_a
+  - DataKey
+  - require_auth
+---
+
+# Single-Range Concentrated Liquidity
+
+The [`single-range-clmm`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/single-range-clmm) example is an educational concentrated-liquidity pool with one fixed price range. It lets liquidity providers add and remove liquidity and lets traders swap in either direction while the price stays inside that range. It shows the integer square-root price math and rounding rules without a tick bitmap, multiple positions, fees, or an oracle.
+
+## What it demonstrates
+
+- How to represent a price as the square root of token B per token A, scaled by `1_000_000`.
+- How to compute token A and token B amounts for a given liquidity amount inside one range.
+- How rounding protects the pool: deposits round up, withdrawals and swap outputs round down.
+- How to reject a swap that would move the price outside the configured range.
+
+**Problem it solves:** concentrated-liquidity pools need to track price and liquidity in integer arithmetic on-chain. This example is a small, readable starting point for that math, and it is deliberately not a production AMM.
+
+<PatternCallout variant="warning" title="Unaudited Educational Example">
+This contract is intentionally simplified and has no fees, oracle, tick crossing, multiple positions, or rebalancing. It is not audited and must not be used with real assets.
+</PatternCallout>
+
+## How it works
+
+### Initialization
+
+`initialize` sets the two token addresses and one immutable price range. It checks that the range is ordered (`lower < current < upper`) and that the two tokens differ.
+
+```rust
+pub fn initialize(
+    env: Env,
+    initializer: Address,
+    token_a: Address,
+    token_b: Address,
+    sqrt_price_lower: i128,
+    sqrt_price: i128,
+    sqrt_price_upper: i128,
+) -> Result<(), Error> {
+    initializer.require_auth();
+    if env.storage().persistent().has(&DataKey::Pool) {
+        return Err(Error::AlreadyInitialized);
+    }
+    if sqrt_price_lower <= 0
+        || sqrt_price_lower >= sqrt_price
+        || sqrt_price >= sqrt_price_upper
+        || token_a == token_b
+    {
+        return Err(Error::InvalidRange);
+    }
+
+    env.storage().persistent().set(&DataKey::TokenA, &token_a);
+    env.storage().persistent().set(&DataKey::TokenB, &token_b);
+    env.storage().persistent().set(
+        &DataKey::Pool,
+        &Pool {
+            sqrt_price,
+            sqrt_price_lower,
+            sqrt_price_upper,
+            liquidity: 0,
+        },
+    );
+    Ok(())
+}
+```
+
+### Adding and removing liquidity
+
+`add_liquidity` computes the token A and token B amounts for the requested liquidity, transfers both tokens from the provider, then updates the pool and per-provider liquidity. `remove_liquidity` checks the provider's balance and the pool balance, calculates the token amounts, and transfers them back.
+
+```rust
+pub fn add_liquidity(
+    env: Env,
+    provider: Address,
+    liquidity: i128,
+) -> Result<(i128, i128), Error> {
+    provider.require_auth();
+    if liquidity <= 0 {
+        return Err(Error::InvalidAmount);
+    }
+
+    let mut pool = Self::get_pool_internal(&env)?;
+    let amount_a =
+        Self::amount_a_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_upper, true)?;
+    let amount_b =
+        Self::amount_b_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_lower, true)?;
+
+    let token_a_address = Self::get_token_a(&env)?;
+    let token_b_address = Self::get_token_b(&env)?;
+    let token_a = token::Client::new(&env, &token_a_address);
+    let token_b = token::Client::new(&env, &token_b_address);
+    token_a.transfer(&provider, &env.current_contract_address(), &amount_a);
+    token_b.transfer(&provider, &env.current_contract_address(), &amount_b);
+
+    pool.liquidity = pool
+        .liquidity
+        .checked_add(liquidity)
+        .ok_or(Error::Overflow)?;
+    env.storage().persistent().set(&DataKey::Pool, &pool);
+    let user_liquidity = Self::read_user_liquidity(&env, &provider)
+        .checked_add(liquidity)
+        .ok_or(Error::Overflow)?;
+    env.storage()
+        .persistent()
+        .set(&DataKey::UserLiquidity(provider), &user_liquidity);
+
+    Ok((amount_a, amount_b))
+}
+```
+
+```rust
+pub fn remove_liquidity(
+    env: Env,
+    provider: Address,
+    liquidity: i128,
+) -> Result<(i128, i128), Error> {
+    provider.require_auth();
+    if liquidity <= 0 {
+        return Err(Error::InvalidAmount);
+    }
+
+    let mut pool = Self::get_pool_internal(&env)?;
+    let user_liquidity = Self::read_user_liquidity(&env, &provider);
+    if user_liquidity < liquidity || pool.liquidity < liquidity {
+        return Err(Error::InsufficientLiquidity);
+    }
+
+    let amount_a =
+        Self::amount_a_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_upper, false)?;
+    let amount_b =
+        Self::amount_b_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_lower, false)?;
+    pool.liquidity = pool
+        .liquidity
+        .checked_sub(liquidity)
+        .ok_or(Error::Overflow)?;
+    env.storage().persistent().set(&DataKey::Pool, &pool);
+    env.storage().persistent().set(
+        &DataKey::UserLiquidity(provider.clone()),
+        &(user_liquidity - liquidity),
+    );
+
+    let token_a_address = Self::get_token_a(&env)?;
+    let token_b_address = Self::get_token_b(&env)?;
+    let token_a = token::Client::new(&env, &token_a_address);
+    let token_b = token::Client::new(&env, &token_b_address);
+    token_a.transfer(&env.current_contract_address(), &provider, &amount_a);
+    token_b.transfer(&env.current_contract_address(), &provider, &amount_b);
+    Ok((amount_a, amount_b))
+}
+```
+
+### Swaps
+
+`swap_a_for_b` increases the token A reserve and lowers the square-root price. It computes the new price, rejects it if it falls below `sqrt_price_lower`, then calculates the token B output and enforces `min_b_out`.
+
+```rust
+pub fn swap_a_for_b(
+    env: Env,
+    trader: Address,
+    amount_a_in: i128,
+    min_b_out: i128,
+) -> Result<i128, Error> {
+    trader.require_auth();
+    if amount_a_in <= 0 || min_b_out < 0 {
+        return Err(Error::InvalidAmount);
+    }
+
+    let mut pool = Self::get_pool_internal(&env)?;
+    if pool.liquidity <= 0 {
+        return Err(Error::InsufficientLiquidity);
+    }
+    let numerator = pool
+        .liquidity
+        .checked_mul(pool.sqrt_price)
+        .and_then(|value| value.checked_mul(PRICE_SCALE))
+        .ok_or(Error::Overflow)?;
+    let denominator = pool
+        .liquidity
+        .checked_mul(PRICE_SCALE)
+        .and_then(|value| {
+            amount_a_in
+                .checked_mul(pool.sqrt_price)
+                .and_then(|input| value.checked_add(input))
+        })
+        .ok_or(Error::Overflow)?;
+    let new_sqrt_price = Self::divide(numerator, denominator, true)?;
+    if new_sqrt_price < pool.sqrt_price_lower {
+        return Err(Error::PriceOutOfRange);
+    }
+    let amount_b_out = pool
+        .liquidity
+        .checked_mul(pool.sqrt_price - new_sqrt_price)
+        .and_then(|value| value.checked_div(PRICE_SCALE))
+        .ok_or(Error::Overflow)?;
+    if amount_b_out <= 0 || amount_b_out < min_b_out {
+        return Err(Error::BelowMinimum);
+    }
+
+    Self::transfer_swap(&env, &trader, amount_a_in, amount_b_out, true)?;
+    pool.sqrt_price = new_sqrt_price;
+    env.storage().persistent().set(&DataKey::Pool, &pool);
+    Ok(amount_b_out)
+}
+```
+
+`swap_b_for_a` is the mirror operation: it raises the price and rejects it if it goes above `sqrt_price_upper`.
+
+```rust
+    let price_delta = amount_b_in
+        .checked_mul(PRICE_SCALE)
+        .and_then(|value| value.checked_div(pool.liquidity))
+        .ok_or(Error::Overflow)?;
+    let new_sqrt_price = pool
+        .sqrt_price
+        .checked_add(price_delta)
+        .ok_or(Error::Overflow)?;
+    if new_sqrt_price > pool.sqrt_price_upper {
+        return Err(Error::PriceOutOfRange);
+    }
+    let numerator = pool
+        .liquidity
+        .checked_mul(PRICE_SCALE)
+        .and_then(|value| value.checked_mul(new_sqrt_price - pool.sqrt_price))
+        .ok_or(Error::Overflow)?;
+    let denominator = new_sqrt_price
+        .checked_mul(pool.sqrt_price)
+        .ok_or(Error::Overflow)?;
+    let amount_a_out = numerator.checked_div(denominator).ok_or(Error::Overflow)?;
+    if amount_a_out <= 0 || amount_a_out < min_a_out {
+        return Err(Error::BelowMinimum);
+    }
+```
+
+### Amount helpers
+
+The amount helpers implement the model described in the example README. `divide` is the shared integer division helper that can round up or down.
+
+```rust
+fn amount_a_for_liquidity(
+    liquidity: i128,
+    sqrt_price: i128,
+    sqrt_price_upper: i128,
+    round_up: bool,
+) -> Result<i128, Error> {
+    let numerator = liquidity
+        .checked_mul(sqrt_price_upper - sqrt_price)
+        .and_then(|value| value.checked_mul(PRICE_SCALE))
+        .ok_or(Error::Overflow)?;
+    let denominator = sqrt_price
+        .checked_mul(sqrt_price_upper)
+        .ok_or(Error::Overflow)?;
+    Self::divide(numerator, denominator, round_up)
+}
+
+fn amount_b_for_liquidity(
+    liquidity: i128,
+    sqrt_price: i128,
+    sqrt_price_lower: i128,
+    round_up: bool,
+) -> Result<i128, Error> {
+    let numerator = liquidity
+        .checked_mul(sqrt_price - sqrt_price_lower)
+        .ok_or(Error::Overflow)?;
+    Self::divide(numerator, PRICE_SCALE, round_up)
+}
+
+fn divide(numerator: i128, denominator: i128, round_up: bool) -> Result<i128, Error> {
+    let quotient = numerator.checked_div(denominator).ok_or(Error::Overflow)?;
+    if round_up && numerator % denominator != 0 {
+        quotient.checked_add(1).ok_or(Error::Overflow)
+    } else {
+        Ok(quotient)
+    }
+}
+```
+
+## Storage and authorization
+
+All state uses `env.storage().persistent()`.
+
+| Key | Value | Purpose |
+| --- | --- | --- |
+| `DataKey::Pool` | `Pool { sqrt_price, sqrt_price_lower, sqrt_price_upper, liquidity }` | Current price, range bounds, and total liquidity |
+| `DataKey::TokenA` | `Address` | Token A contract address |
+| `DataKey::TokenB` | `Address` | Token B contract address |
+| `DataKey::UserLiquidity(Address)` | `i128` | Liquidity owned by one provider |
+
+Authorization:
+
+- `initialize`: requires `initializer.require_auth()`. There is no stored admin, and initialization is allowed only once because it checks `DataKey::Pool`.
+- `add_liquidity` and `remove_liquidity`: require `provider.require_auth()`.
+- `swap_a_for_b` and `swap_b_for_a`: require `trader.require_auth()`.
+- `get_pool` and `get_user_liquidity`: read-only views with no authorization.
+
+## Gotchas
+
+- **Price scale:** `PRICE_SCALE` is `1_000_000`. `sqrt_price` is the square root of token B per token A, scaled by `PRICE_SCALE`. Lower/upper/current prices and all amounts are `i128`.
+- **Rounding:** `add_liquidity` passes `round_up = true` to both amount helpers, so deposits round up in favor of the pool. `remove_liquidity` passes `round_up = false`, and both swap outputs use truncating division, so withdrawals and swap outputs round down. Swap price updates in `swap_a_for_b` use `divide(..., true)`, while `swap_b_for_a` truncates the price delta and output.
+- **Checked arithmetic:** every add, subtract, multiply, and divide uses `checked_*` and returns `Error::Overflow` instead of wrapping.
+- **Single range:** there is one immutable range. A swap that would cross `sqrt_price_lower` or `sqrt_price_upper` fails with `Error::PriceOutOfRange` and leaves state unchanged. There is no tick crossing or rebalancing.
+- **No fees or slippage protection beyond `min_b_out` / `min_a_out`:** the contract charges no fee, and deposits have no slippage bounds.
+- **TWAP is not implemented:** this pool only stores the current square-root price. A time-weighted average would need recorded observations and is outside this example's scope; see the [TWAP helper](./twap-helper.mdx) page for that pattern.
+
+## Run it
+
+```bash
+# From the repository root
+cargo test -p single-range-clmm --manifest-path examples/Cargo.toml
+
+# Or build the Wasm artifact
+stellar contract build --manifest-path examples/single-range-clmm/Cargo.toml
+```
+
+Source: [`examples/single-range-clmm`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/single-range-clmm).

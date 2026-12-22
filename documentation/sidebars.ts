@@ -104,6 +104,8 @@ const sidebars: SidebarsConfig = {
         'patterns/oracle-price-source',
         'patterns/token-vesting',
         'patterns/multisig-wallet',
+        'patterns/single-range-clmm',
+        'patterns/twap-helper',
       ],
     },
     {
