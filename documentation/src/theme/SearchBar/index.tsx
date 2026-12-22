@@ -3,11 +3,32 @@ import OriginalSearchBar from '@theme-original/SearchBar';
 import type SearchBarType from '@theme/SearchBar';
 import type { WrapperProps } from '@docusaurus/types';
 import styles from './styles.module.css';
+import { safeLocalStorage } from '../../utils/safeLocalStorage';
+import { sanitizeSearchTerm } from '../../utils/searchAnalytics';
 
 type Props = WrapperProps<typeof SearchBarType>;
 
 const STORAGE_KEY = 'soroban_search_history';
 const MAX_HISTORY = 5;
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item: unknown) => typeof item === 'string');
+}
+
+/**
+ * Sanitizes stored history entries: runs each through `sanitizeSearchTerm`
+ * (the same PII stripping used for analytics), drops entries it rejects, and
+ * removes duplicates. Applied on load so history written by earlier versions,
+ * which stored raw queries, is cleaned too.
+ */
+function sanitizeHistory(entries: string[]): string[] {
+  const sanitized: string[] = [];
+  for (const entry of entries) {
+    const term = sanitizeSearchTerm(entry);
+    if (term !== null && !sanitized.includes(term)) sanitized.push(term);
+  }
+  return sanitized.slice(0, MAX_HISTORY);
+}
 
 export default function SearchBarWrapper(props: Props): React.ReactElement {
   const [history, setHistory] = useState<string[]>([]);
@@ -15,31 +36,38 @@ export default function SearchBarWrapper(props: Props): React.ReactElement {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load history from localStorage
+  // Load history from localStorage (safe: storage failures or corrupt JSON
+  // simply start with an empty history)
   useEffect(() => {
+    const stored = safeLocalStorage.getItem(STORAGE_KEY);
+    if (!stored) return;
+    let parsed: unknown;
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setHistory(JSON.parse(stored));
-      }
-    } catch (e) {
-      console.error('Failed to load search history', e);
+      parsed = JSON.parse(stored);
+    } catch {
+      // Corrupt history payload — ignore and start fresh.
+      return;
     }
+    if (!isStringArray(parsed)) return;
+    const sanitized = sanitizeHistory(parsed);
+    if (JSON.stringify(sanitized) !== stored) {
+      // Rewrite so raw queries saved by earlier versions do not stay in storage.
+      safeLocalStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+    }
+    setHistory(sanitized);
   }, []);
 
-  // Save history to localStorage
+  // Save history to localStorage (best-effort: the in-memory history stays
+  // usable even when the write fails). Queries are sanitized first so email
+  // addresses, keys and long numbers are never persisted (issue #1484).
   const saveQuery = (query: string) => {
-    const trimmed = query.trim();
-    if (!trimmed || trimmed.length < 2) return;
+    const term = sanitizeSearchTerm(query);
+    if (term === null) return;
 
     setHistory((prev) => {
-      const filtered = prev.filter((item) => item !== trimmed);
-      const updated = [trimmed, ...filtered].slice(0, MAX_HISTORY);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to save search history', e);
-      }
+      const filtered = prev.filter((item) => item !== term);
+      const updated = [term, ...filtered].slice(0, MAX_HISTORY);
+      safeLocalStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       return updated;
     });
   };
@@ -120,12 +148,8 @@ export default function SearchBarWrapper(props: Props): React.ReactElement {
 
   const handleClearHistory = (e: React.MouseEvent) => {
     e.stopPropagation();
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      setHistory([]);
-    } catch (err) {
-      console.error('Failed to clear search history', err);
-    }
+    safeLocalStorage.removeItem(STORAGE_KEY);
+    setHistory([]);
   };
 
   return (

@@ -94,18 +94,10 @@ impl SingleRangeClmm {
         }
 
         let mut pool = Self::get_pool_internal(&env)?;
-        let amount_a = Self::amount_a_for_liquidity(
-            liquidity,
-            pool.sqrt_price,
-            pool.sqrt_price_upper,
-            true,
-        )?;
-        let amount_b = Self::amount_b_for_liquidity(
-            liquidity,
-            pool.sqrt_price,
-            pool.sqrt_price_lower,
-            true,
-        )?;
+        let amount_a =
+            Self::amount_a_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_upper, true)?;
+        let amount_b =
+            Self::amount_b_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_lower, true)?;
 
         let token_a_address = Self::get_token_a(&env)?;
         let token_b_address = Self::get_token_b(&env)?;
@@ -114,7 +106,10 @@ impl SingleRangeClmm {
         token_a.transfer(&provider, &env.current_contract_address(), &amount_a);
         token_b.transfer(&provider, &env.current_contract_address(), &amount_b);
 
-        pool.liquidity = pool.liquidity.checked_add(liquidity).ok_or(Error::Overflow)?;
+        pool.liquidity = pool
+            .liquidity
+            .checked_add(liquidity)
+            .ok_or(Error::Overflow)?;
         env.storage().persistent().set(&DataKey::Pool, &pool);
         let user_liquidity = Self::read_user_liquidity(&env, &provider)
             .checked_add(liquidity)
@@ -142,23 +137,19 @@ impl SingleRangeClmm {
             return Err(Error::InsufficientLiquidity);
         }
 
-        let amount_a = Self::amount_a_for_liquidity(
-            liquidity,
-            pool.sqrt_price,
-            pool.sqrt_price_upper,
-            false,
-        )?;
-        let amount_b = Self::amount_b_for_liquidity(
-            liquidity,
-            pool.sqrt_price,
-            pool.sqrt_price_lower,
-            false,
-        )?;
-        pool.liquidity = pool.liquidity.checked_sub(liquidity).ok_or(Error::Overflow)?;
+        let amount_a =
+            Self::amount_a_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_upper, false)?;
+        let amount_b =
+            Self::amount_b_for_liquidity(liquidity, pool.sqrt_price, pool.sqrt_price_lower, false)?;
+        pool.liquidity = pool
+            .liquidity
+            .checked_sub(liquidity)
+            .ok_or(Error::Overflow)?;
         env.storage().persistent().set(&DataKey::Pool, &pool);
-        env.storage()
-            .persistent()
-            .set(&DataKey::UserLiquidity(provider.clone()), &(user_liquidity - liquidity));
+        env.storage().persistent().set(
+            &DataKey::UserLiquidity(provider.clone()),
+            &(user_liquidity - liquidity),
+        );
 
         let token_a_address = Self::get_token_a(&env)?;
         let token_b_address = Self::get_token_b(&env)?;
@@ -211,13 +202,7 @@ impl SingleRangeClmm {
             return Err(Error::BelowMinimum);
         }
 
-        Self::transfer_swap(
-            &env,
-            &trader,
-            amount_a_in,
-            amount_b_out,
-            true,
-        )?;
+        Self::transfer_swap(&env, &trader, amount_a_in, amount_b_out, true)?;
         pool.sqrt_price = new_sqrt_price;
         env.storage().persistent().set(&DataKey::Pool, &pool);
         Ok(amount_b_out)
@@ -262,13 +247,7 @@ impl SingleRangeClmm {
             return Err(Error::BelowMinimum);
         }
 
-        Self::transfer_swap(
-            &env,
-            &trader,
-            amount_b_in,
-            amount_a_out,
-            false,
-        )?;
+        Self::transfer_swap(&env, &trader, amount_b_in, amount_a_out, false)?;
         pool.sqrt_price = new_sqrt_price;
         env.storage().persistent().set(&DataKey::Pool, &pool);
         Ok(amount_a_out)
@@ -458,17 +437,13 @@ mod tests {
         setup.client.add_liquidity(&setup.alice, &100_000);
         let before = setup.client.get_pool();
         let bob_a_before = setup.sac_a.balance(&setup.bob);
-        let result = setup
-            .client
-            .try_swap_a_for_b(&setup.bob, &1_000_000, &0);
+        let result = setup.client.try_swap_a_for_b(&setup.bob, &1_000_000, &0);
         assert_eq!(result, Err(Ok(Error::PriceOutOfRange)));
         assert_eq!(setup.client.get_pool(), before);
         assert_eq!(setup.sac_a.balance(&setup.bob), bob_a_before);
 
         let bob_b_before = setup.sac_b.balance(&setup.bob);
-        let result = setup
-            .client
-            .try_swap_b_for_a(&setup.bob, &1_000_000, &0);
+        let result = setup.client.try_swap_b_for_a(&setup.bob, &1_000_000, &0);
         assert_eq!(result, Err(Ok(Error::PriceOutOfRange)));
         assert_eq!(setup.client.get_pool(), before);
         assert_eq!(setup.sac_b.balance(&setup.bob), bob_b_before);

@@ -184,6 +184,27 @@ describe('FunnelTracker', () => {
       expect(trackEventMock).not.toHaveBeenCalled();
     });
 
+    it('emits a single event per click under React Strict Mode and cleans up', () => {
+      const add = vi.spyOn(document, 'addEventListener');
+      const remove = vi.spyOn(document, 'removeEventListener');
+      const { unmount } = render(
+        <React.StrictMode>
+          <FunnelTracker />
+        </React.StrictMode>,
+      );
+      trackEventMock.mockClear();
+
+      clickLink('https://github.com/Soroban-Cookbook/Soroban_Cookbook_online');
+      expect(trackEventMock).toHaveBeenCalledTimes(1);
+
+      unmount();
+      const added = add.mock.calls.filter(([t]) => t === 'click').map(([, h]) => h);
+      const removed = remove.mock.calls.filter(([t]) => t === 'click').map(([, h]) => h);
+      added.forEach((h) => expect(removed).toContain(h));
+      add.mockRestore();
+      remove.mockRestore();
+    });
+
     it('stops tracking clicks after unmount', () => {
       const { unmount } = render(<FunnelTracker />);
       trackEventMock.mockClear();
@@ -207,6 +228,17 @@ describe('FunnelTracker', () => {
       expect(trackEventMock).toHaveBeenCalledWith(FUNNEL_STEPS.docsView, {
         page_path: '/docs/getting-started/installation',
       });
+    });
+
+    it('records the landing view only once when consent is granted on the homepage', () => {
+      mockLocation.pathname = '/';
+      render(<FunnelTracker />);
+      expect(trackEventMock).not.toHaveBeenCalled();
+
+      grantConsent();
+
+      expect(trackEventMock).toHaveBeenCalledTimes(1);
+      expect(trackEventMock).toHaveBeenCalledWith(FUNNEL_STEPS.landingView, { page_path: '/' });
     });
 
     it('starts recording outbound GitHub clicks', () => {

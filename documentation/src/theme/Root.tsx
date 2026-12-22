@@ -27,13 +27,6 @@
  *
  * When SENTRY_DSN is absent (local dev without a configured project), Sentry
  * is NOT initialised — the page behaves exactly as before this change.
- *
- * ## Testing that errors reach Sentry
- *
- * In a browser console on a Sentry-connected build:
- *   window.__sentryTest()
- *
- * See: https://docusaurus.io/docs/swizzling#wrapper-your-site-with-root
  */
 
 import React, { useEffect, type ReactNode } from 'react';
@@ -44,8 +37,9 @@ import KeyboardShortcuts from '@site/src/components/KeyboardShortcuts';
 import OfflineNotice from '@site/src/components/OfflineNotice';
 import SearchAnalytics from '@site/src/components/SearchAnalytics';
 import SearchLoading from '@site/src/components/SearchLoading';
+import AnalyticsErrorBoundary from '@site/src/components/AnalyticsErrorBoundary';
 import { ProgressProvider } from '@site/src/contexts/ProgressContext';
-import { hasConsent } from '@site/src/utils/analyticsConsent';
+import { reportWebVitals } from '@site/src/utils/webVitals';
 import useRecommendationTracker from '../hooks/useRecommendationTracker';
 
 // Build-time constants injected by Docusaurus / webpack DefinePlugin.
@@ -59,6 +53,10 @@ const SENTRY_RELEASE: string =
   (typeof process !== 'undefined' &&
     (process.env.SENTRY_RELEASE || process.env.npm_package_version)) ||
   'unknown';
+
+if (typeof window !== 'undefined') {
+  reportWebVitals();
+}
 
 interface RootProps {
   children: ReactNode;
@@ -113,46 +111,39 @@ export default function Root({ children }: RootProps): React.JSX.Element {
               return event;
             },
           });
-
-          // Expose a test helper on window so the Sentry integration can be
-          // verified without a real user-facing error:
-          //   window.__sentryTest()
-          if (typeof window !== 'undefined') {
-            (window as Window & { __sentryTest?: () => void }).__sentryTest = () => {
-              Sentry.captureException(
-                new Error('[Sentry test] Manual verification — safe to ignore in production.'),
-              );
-            };
-          }
         })
         .catch(() => {
           // Sentry failed to load (network issue, ad-blocker, etc.).
           // Silently swallow — error monitoring must never break the page.
         });
     }
-
-    // ── Web Vitals reporting ───────────────────────────────────────────────
-    import('../utils/webVitals').then(({ reportWebVitals }) => {
-      // Remote vitals beacons are non-essential; only start collectors when
-      // analytics consent is present. Console-only logging still helps locally
-      // when consent was accepted or during development without a remote sink.
-      if (hasConsent() || process.env.NODE_ENV !== 'production') {
-        reportWebVitals().catch(() => {
-          // Vitals reporting must never break the page.
-        });
-      }
-    });
   }, []);
 
   return (
     <ProgressProvider>
       {children}
-      <OfflineNotice />
-      <FunnelTracker />
-      <SearchAnalytics />
-      <SearchLoading />
-      <CookieConsent />
-      <BrowserOnly>{() => <KeyboardShortcuts />}</BrowserOnly>
+      <AnalyticsErrorBoundary componentName="OfflineNotice">
+        <OfflineNotice />
+      </AnalyticsErrorBoundary>
+      <AnalyticsErrorBoundary componentName="FunnelTracker">
+        <FunnelTracker />
+      </AnalyticsErrorBoundary>
+      <AnalyticsErrorBoundary componentName="SearchAnalytics">
+        <SearchAnalytics />
+      </AnalyticsErrorBoundary>
+      <AnalyticsErrorBoundary componentName="SearchLoading">
+        <SearchLoading />
+      </AnalyticsErrorBoundary>
+      <AnalyticsErrorBoundary componentName="CookieConsent">
+        <CookieConsent />
+      </AnalyticsErrorBoundary>
+      <BrowserOnly>
+        {() => (
+          <AnalyticsErrorBoundary componentName="KeyboardShortcuts">
+            <KeyboardShortcuts />
+          </AnalyticsErrorBoundary>
+        )}
+      </BrowserOnly>
     </ProgressProvider>
   );
 }

@@ -46,6 +46,28 @@ describe('recommendation tracker', () => {
     expect(getHistory()).toEqual(history);
   });
 
+  it('parses saved history once and invalidates the cache after tracking a visit', () => {
+    const history: UserHistory = {
+      visitedDocs: ['patterns/basic-token'],
+      preferences: {
+        categoryPreferences: { patterns: 1 },
+        tagPreferences: { tokens: 1 },
+        difficultyPreferences: { beginner: 1 },
+      },
+    };
+    localStorage.setItem('soroban_recommendations_history', JSON.stringify(history));
+    const parseSpy = vi.spyOn(JSON, 'parse');
+
+    expect(getHistory()).toEqual(history);
+    expect(getHistory()).toEqual(history);
+    expect(parseSpy).toHaveBeenCalledTimes(1);
+
+    trackDocVisit('concepts/storage', 'concepts', ['storage'], 'intermediate');
+
+    expect(getHistory().visitedDocs).toEqual(['concepts/storage', 'patterns/basic-token']);
+    expect(parseSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('tracks visits, moves duplicates to the front, and updates preferences', () => {
     saveHistory({
       visitedDocs: ['concepts/storage', 'patterns/authorization'],
@@ -115,9 +137,47 @@ describe('recommendation tracker', () => {
     localStorage.setItem('soroban_recommendations_history', '{not-json');
 
     expect(getHistory()).toEqual(emptyHistory);
+    expect(getHistory()).toEqual(emptyHistory);
     expect(errorSpy).toHaveBeenCalledWith(
       'Failed to parse recommendation history from localStorage',
       expect.any(SyntaxError),
     );
+    expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('recommendation tracker — server-side rendering (issue #1480)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns an empty history when window is undefined', () => {
+    vi.stubGlobal('window', undefined);
+    expect(getHistory()).toEqual(emptyHistory);
+  });
+
+  it('returns a fresh object on every SSR call so mutations never leak', () => {
+    vi.stubGlobal('window', undefined);
+
+    const first = getHistory();
+    first.visitedDocs.push('patterns/leaked');
+    first.preferences.categoryPreferences.patterns = 5;
+    first.preferences.tagPreferences.tokens = 1;
+    first.preferences.difficultyPreferences.advanced = 1;
+
+    const second = getHistory();
+    expect(second).not.toBe(first);
+    expect(second.visitedDocs).not.toBe(first.visitedDocs);
+    expect(second.preferences).not.toBe(first.preferences);
+    expect(second).toEqual(emptyHistory);
+  });
+
+  it('does not touch localStorage during SSR', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
+    vi.stubGlobal('window', undefined);
+    getHistory();
+    expect(getItem).not.toHaveBeenCalled();
+    getItem.mockRestore();
+  });
+});
+

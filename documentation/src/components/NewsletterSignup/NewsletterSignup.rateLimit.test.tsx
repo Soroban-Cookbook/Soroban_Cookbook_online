@@ -7,12 +7,6 @@ import {
   __resetMockDocusaurusContext,
 } from '../../test-mocks/useDocusaurusContext';
 
-vi.mock('../../utils/csrf', () => ({
-  getOrCreateCSRFToken: () => 'test-csrf-token',
-  clearCSRFToken: vi.fn(),
-  updateCSRFTokenFromResponse: vi.fn(),
-}));
-
 import NewsletterSignup, { NEWSLETTER_SUBMIT_COOLDOWN_MS } from './NewsletterSignup';
 
 describe('NewsletterSignup rate limiting (#351)', () => {

@@ -23,36 +23,33 @@ const MIN_SCALE = 0.5;
 const MAX_SCALE = 4;
 const SCALE_STEP = 0.2;
 
-// ─── Lightbox state ─────────────────────────────────────────────────────────
+// ─── Lightbox ───────────────────────────────────────────────────────────────
 
-let overlayEl: HTMLDivElement | null = null;
-let viewportEl: HTMLDivElement | null = null;
-let scale = 1;
-let translateX = 0;
-let translateY = 0;
-let isDragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
-
-function applyTransform(): void {
-  if (!viewportEl) return;
-  viewportEl.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+/**
+ * Transform and drag state for the lightbox. It lives on the single
+ * `Lightbox` instance instead of in module-level variables, and is fully
+ * reset whenever a diagram is opened or the lightbox is closed, so one
+ * diagram's zoom/pan (or an unfinished drag) never leaks into the next
+ * (issue #1481).
+ */
+interface ZoomState {
+  scale: number;
+  translateX: number;
+  translateY: number;
+  isDragging: boolean;
+  dragStartX: number;
+  dragStartY: number;
 }
 
-function resetTransform(): void {
-  scale = 1;
-  translateX = 0;
-  translateY = 0;
-  applyTransform();
-}
-
-function zoomBy(delta: number): void {
-  scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale + delta));
-  applyTransform();
-}
-
-function closeLightbox(): void {
-  overlayEl?.classList.remove('mermaid-zoom-open');
+function initialZoomState(): ZoomState {
+  return {
+    scale: 1,
+    translateX: 0,
+    translateY: 0,
+    isDragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+  };
 }
 
 function createButton(label: string, text: string, onClick: () => void): HTMLButtonElement {
@@ -65,85 +62,125 @@ function createButton(label: string, text: string, onClick: () => void): HTMLBut
   return button;
 }
 
-function ensureOverlay(): { overlay: HTMLDivElement; viewport: HTMLDivElement } {
-  if (overlayEl && viewportEl) return { overlay: overlayEl, viewport: viewportEl };
+class Lightbox {
+  private readonly overlay: HTMLDivElement;
+  private readonly viewport: HTMLDivElement;
+  private state: ZoomState = initialZoomState();
 
-  const overlay = document.createElement('div');
-  overlay.className = 'mermaid-zoom-overlay';
+  constructor() {
+    this.overlay = document.createElement('div');
+    this.overlay.className = 'mermaid-zoom-overlay';
 
-  const dialog = document.createElement('div');
-  dialog.className = 'mermaid-zoom-dialog';
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-label', 'Diagram zoom view');
+    const dialog = document.createElement('div');
+    dialog.className = 'mermaid-zoom-dialog';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', 'Diagram zoom view');
 
-  const toolbar = document.createElement('div');
-  toolbar.className = 'mermaid-zoom-toolbar';
-  toolbar.append(
-    createButton('Zoom out', '−', () => zoomBy(-SCALE_STEP)),
-    createButton('Reset zoom', 'Reset', resetTransform),
-    createButton('Zoom in', '+', () => zoomBy(SCALE_STEP)),
-  );
+    const toolbar = document.createElement('div');
+    toolbar.className = 'mermaid-zoom-toolbar';
+    toolbar.append(
+      createButton('Zoom out', '−', () => this.zoomBy(-SCALE_STEP)),
+      createButton('Reset zoom', 'Reset', () => this.resetTransform()),
+      createButton('Zoom in', '+', () => this.zoomBy(SCALE_STEP)),
+    );
 
-  const closeButton = createButton('Close diagram zoom view', '×', closeLightbox);
-  closeButton.classList.add('mermaid-zoom-close');
-  toolbar.append(closeButton);
+    const closeButton = createButton('Close diagram zoom view', '×', () => this.close());
+    closeButton.classList.add('mermaid-zoom-close');
+    toolbar.append(closeButton);
 
-  const viewport = document.createElement('div');
-  viewport.className = 'mermaid-zoom-viewport';
+    this.viewport = document.createElement('div');
+    this.viewport.className = 'mermaid-zoom-viewport';
 
-  dialog.append(toolbar, viewport);
-  overlay.append(dialog);
-  document.body.append(overlay);
+    dialog.append(toolbar, this.viewport);
+    this.overlay.append(dialog);
+    document.body.append(this.overlay);
 
-  overlay.addEventListener('click', (event) => {
-    if (event.target === overlay) closeLightbox();
-  });
+    this.overlay.addEventListener('click', (event) => {
+      if (event.target === this.overlay) this.close();
+    });
 
-  viewport.addEventListener(
-    'wheel',
-    (event) => {
-      event.preventDefault();
-      zoomBy(event.deltaY < 0 ? SCALE_STEP : -SCALE_STEP);
-    },
-    { passive: false },
-  );
+    this.viewport.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault();
+        this.zoomBy(event.deltaY < 0 ? SCALE_STEP : -SCALE_STEP);
+      },
+      { passive: false },
+    );
 
-  viewport.addEventListener('mousedown', (event) => {
-    isDragging = true;
-    dragStartX = event.clientX - translateX;
-    dragStartY = event.clientY - translateY;
-  });
+    this.viewport.addEventListener('mousedown', (event) => {
+      this.state.isDragging = true;
+      this.state.dragStartX = event.clientX - this.state.translateX;
+      this.state.dragStartY = event.clientY - this.state.translateY;
+    });
 
-  window.addEventListener('mousemove', (event) => {
-    if (!isDragging) return;
-    translateX = event.clientX - dragStartX;
-    translateY = event.clientY - dragStartY;
-    applyTransform();
-  });
+    window.addEventListener('mousemove', (event) => {
+      if (!this.isOpen() || !this.state.isDragging) return;
+      this.state.translateX = event.clientX - this.state.dragStartX;
+      this.state.translateY = event.clientY - this.state.dragStartY;
+      this.applyTransform();
+    });
 
-  window.addEventListener('mouseup', () => {
-    isDragging = false;
-  });
+    window.addEventListener('mouseup', () => {
+      this.state.isDragging = false;
+    });
 
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeLightbox();
-  });
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.close();
+    });
+  }
 
-  overlayEl = overlay;
-  viewportEl = viewport;
-  return { overlay, viewport };
+  isConnected(): boolean {
+    return this.overlay.isConnected;
+  }
+
+  isOpen(): boolean {
+    return this.overlay.classList.contains('mermaid-zoom-open');
+  }
+
+  /** Shows `svg`, replacing any diagram already open, with a fresh transform. */
+  open(svg: SVGSVGElement): void {
+    this.viewport.replaceChildren(svg.cloneNode(true));
+    this.resetTransform();
+    this.overlay.classList.add('mermaid-zoom-open');
+  }
+
+  close(): void {
+    this.overlay.classList.remove('mermaid-zoom-open');
+    this.viewport.replaceChildren();
+    this.resetTransform();
+  }
+
+  private applyTransform(): void {
+    const { translateX, translateY, scale } = this.state;
+    this.viewport.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+  }
+
+  private resetTransform(): void {
+    this.state = initialZoomState();
+    this.applyTransform();
+  }
+
+  private zoomBy(delta: number): void {
+    this.state.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, this.state.scale + delta));
+    this.applyTransform();
+  }
 }
 
+let lightbox: Lightbox | null = null;
+
 function openLightbox(svg: SVGSVGElement): void {
-  const { overlay, viewport } = ensureOverlay();
-  viewport.innerHTML = '';
-  viewport.append(svg.cloneNode(true));
-  resetTransform();
-  overlay.classList.add('mermaid-zoom-open');
+  // Only one lightbox ever exists; recreate it if the page removed it.
+  if (!lightbox || !lightbox.isConnected()) lightbox = new Lightbox();
+  lightbox.open(svg);
 }
 
 // ─── Diagram discovery ──────────────────────────────────────────────────────
+
+function hasPotentialMermaidContent(): boolean {
+  return document.querySelector('svg[id^="mermaid"], [class*="mermaid" i]') !== null;
+}
 
 function findDiagrams(): SVGSVGElement[] {
   const found = new Set<SVGSVGElement>();
@@ -172,6 +209,7 @@ function enhanceDiagram(svg: SVGSVGElement): void {
 }
 
 function enhanceAllDiagrams(): void {
+  if (!hasPotentialMermaidContent()) return;
   findDiagrams().forEach(enhanceDiagram);
 }
 

@@ -1,3 +1,5 @@
+import { safeLocalStorage } from '../../src/utils/safeLocalStorage';
+
 export interface UserPreferences {
   categoryPreferences: Record<string, number>;
   tagPreferences: Record<string, number>;
@@ -12,18 +14,13 @@ export interface UserHistory {
 const STORAGE_KEY = 'soroban_recommendations_history';
 const MAX_HISTORY_LENGTH = 20;
 
-const DEFAULT_HISTORY: UserHistory = {
-  visitedDocs: [],
-  preferences: {
-    categoryPreferences: {},
-    tagPreferences: {},
-    difficultyPreferences: {},
-  },
-};
+let cachedRawHistory: string | null = null;
+let cachedHistory: UserHistory | null = null;
 
 /**
- * Fresh empty history. Never return `DEFAULT_HISTORY` itself: callers may
- * mutate the result, and sharing the constant would leak state between
+ * Fresh empty history. Every code path that has no stored history (including
+ * server-side rendering) must return a new object from here: callers may
+ * mutate the result, and sharing one instance would leak state between
  * callers (and between tests).
  */
 function freshEmptyHistory(): UserHistory {
@@ -37,15 +34,36 @@ function freshEmptyHistory(): UserHistory {
   };
 }
 
+function copyHistory(history: UserHistory): UserHistory {
+  return {
+    visitedDocs: [...history.visitedDocs],
+    preferences: {
+      categoryPreferences: { ...history.preferences.categoryPreferences },
+      tagPreferences: { ...history.preferences.tagPreferences },
+      difficultyPreferences: { ...history.preferences.difficultyPreferences },
+    },
+  };
+}
+
 export function getHistory(): UserHistory {
   if (typeof window === 'undefined') {
-    return DEFAULT_HISTORY;
+    return freshEmptyHistory();
   }
+  const raw = safeLocalStorage.getItem(STORAGE_KEY);
+
+  if (cachedHistory && raw === cachedRawHistory) {
+    return copyHistory(cachedHistory);
+  }
+
+  if (!raw) {
+    cachedRawHistory = raw;
+    cachedHistory = freshEmptyHistory();
+    return copyHistory(cachedHistory);
+  }
+
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return freshEmptyHistory();
     const parsed = JSON.parse(raw);
-    return {
+    cachedHistory = {
       visitedDocs: Array.isArray(parsed.visitedDocs) ? parsed.visitedDocs : [],
       preferences: {
         categoryPreferences: parsed.preferences?.categoryPreferences || {},
@@ -53,18 +71,24 @@ export function getHistory(): UserHistory {
         difficultyPreferences: parsed.preferences?.difficultyPreferences || {},
       },
     };
+    cachedRawHistory = raw;
+    return copyHistory(cachedHistory);
   } catch (e) {
-    console.error('Failed to parse recommendation history from localStorage', e);
-    return freshEmptyHistory();
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('Failed to parse recommendation history from localStorage', e);
+    }
+    cachedRawHistory = raw;
+    cachedHistory = freshEmptyHistory();
+    return copyHistory(cachedHistory);
   }
 }
 
 export function saveHistory(history: UserHistory): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-  } catch (e) {
-    console.error('Failed to save recommendation history to localStorage', e);
+  const raw = JSON.stringify(history);
+  if (safeLocalStorage.setItem(STORAGE_KEY, raw)) {
+    cachedRawHistory = raw;
+    cachedHistory = copyHistory(history);
   }
 }
 
@@ -108,9 +132,7 @@ export function trackDocVisit(
 
 export function clearHistory(): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch (e) {
-    console.error('Failed to clear recommendation history from localStorage', e);
-  }
+  safeLocalStorage.removeItem(STORAGE_KEY);
+  cachedRawHistory = null;
+  cachedHistory = null;
 }

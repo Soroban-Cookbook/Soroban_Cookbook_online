@@ -53,11 +53,11 @@ describe('Homepage Integration Test', () => {
     expect(screen.getByText('token_contract')).toBeInTheDocument();
     expect(screen.getByText('voting_contract')).toBeInTheDocument();
 
-    // 7. Verify stats elements are rendered (via Stats component)
-    expect(screen.getByText(/Trusted by the Community/i)).toBeInTheDocument();
-    expect(screen.getByText('Smart Contract Patterns')).toBeInTheDocument();
-    expect(screen.getByText('Contributors')).toBeInTheDocument();
-    expect(screen.getByText('GitHub Stars')).toBeInTheDocument();
+    // 7. Verify highlights are rendered (via Stats component)
+    expect(screen.getByText(/Built for the Soroban Community/i)).toBeInTheDocument();
+    expect(screen.getByText('Production-ready patterns')).toBeInTheDocument();
+    expect(screen.getByText('Open source')).toBeInTheDocument();
+    expect(screen.getByText('Community driven')).toBeInTheDocument();
 
     // 8. Verify QuickStartSection
     expect(screen.getByRole('heading', { name: /Quick Start/i, level: 2 })).toBeInTheDocument();
@@ -78,7 +78,10 @@ describe('Homepage Integration Test', () => {
 
     // 10. Verify footer is rendered
     expect(screen.getByTestId('mock-footer')).toBeInTheDocument();
-  });
+    // Renders the whole homepage including a lazy-loaded chunk that is awaited
+    // with an 8s timeout below, so the default 5s test timeout is too tight
+    // when the full suite runs in parallel.
+  }, 20000);
 
   it('allows interaction with CTA buttons', () => {
     render(<Home />);

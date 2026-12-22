@@ -35,10 +35,7 @@ import { signTransaction } from '@stellar/freighter-api';
 const signed = await signTransaction(tx.toXDR(), {
   networkPassphrase: Networks.TESTNET,
 });
-const signedTx = TransactionBuilder.fromXDR(
-  signed.signedTxXdr,
-  Networks.TESTNET,
-);
+const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET);
 ```
 
 ```javascript
@@ -52,11 +49,11 @@ A backend that invokes the CLI or SDK with a server-side key is a different (cus
 
 SDF publishes free RPC for development networks only:
 
-| Network | Public RPC | Notes |
-| --- | --- | --- |
-| Testnet | `https://soroban-testnet.stellar.org` | Fine for local dapp work |
-| Futurenet | `https://rpc-futurenet.stellar.org` | Protocol experiments |
-| Mainnet | none from SDF | Use a dedicated node or an ecosystem provider |
+| Network   | Public RPC                            | Notes                                         |
+| --------- | ------------------------------------- | --------------------------------------------- |
+| Testnet   | `https://soroban-testnet.stellar.org` | Fine for local dapp work                      |
+| Futurenet | `https://rpc-futurenet.stellar.org`   | Protocol experiments                          |
+| Mainnet   | none from SDF                         | Use a dedicated node or an ecosystem provider |
 
 `stellar-rpc` does not terminate TLS and does not implement CORS. Whoever exposes the URL (SDF, a provider, or your reverse proxy) owns those HTTP details.
 
@@ -69,9 +66,7 @@ Pin the client to HTTPS URLs you chose. Do not take an arbitrary RPC URL from qu
 ```javascript
 import { rpc } from '@stellar/stellar-sdk';
 
-const ALLOWED_RPC = new Set([
-  'https://soroban-testnet.stellar.org',
-]);
+const ALLOWED_RPC = new Set(['https://soroban-testnet.stellar.org']);
 
 export function createRpcServer(url) {
   if (typeof url !== 'string' || url.length > 2048) {
@@ -106,7 +101,7 @@ When implementing backend services for the Soroban Cookbook (such as the newslet
 
 ## CSRF Protection
 
-Cross-Site Request Forgery (CSRF) attacks trick users into performing unintended actions on trusted sites. The newsletter endpoint uses CSRF tokens to prevent this.
+Cross-Site Request Forgery (CSRF) attacks trick users into performing unintended actions on trusted sites. The documentation site is static and cannot issue tokens, so the site does not send a CSRF token; the newsletter endpoint must enforce protection itself, for example by checking the `Origin` header against an allow-list or by issuing and validating its own tokens as shown below.
 
 ### Token Validation
 
@@ -254,7 +249,8 @@ Always validate and sanitize user input to prevent injection attacks.
 
 ```javascript
 function isValidEmail(email) {
-  const regex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+  const regex =
+    /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
   return regex.test(email);
 }
 
@@ -388,10 +384,7 @@ app.use((req, res, next) => {
 
 ```javascript
 app.use((req, res, next) => {
-  res.setHeader(
-    'Strict-Transport-Security',
-    'max-age=31536000; includeSubDomains; preload'
-  );
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   next();
 });
 ```
