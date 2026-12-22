@@ -59,6 +59,7 @@ export default function CodePreview({
   collapseAt = 0,
 }: CodePreviewProps): React.ReactElement {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState('');
   const [expanded, setExpanded] = useState(false);
   const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -78,20 +79,17 @@ export default function CodePreview({
     }
 
     try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
+      }
+
       await navigator.clipboard.writeText(code);
+      setCopyError('');
       setCopied(true);
       copiedTimeoutRef.current = setTimeout(() => setCopied(false), 1500);
     } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = code;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopied(true);
-      copiedTimeoutRef.current = setTimeout(() => setCopied(false), 1500);
+      setCopied(false);
+      setCopyError('Clipboard unavailable. Select and copy the code manually.');
     }
   }, [code]);
 
@@ -110,8 +108,13 @@ export default function CodePreview({
       <div className={styles.header}>
         <span className={styles.title}>{headerLabel}</span>
         <span className={styles.language}>{language}</span>
+        {copyError && (
+          <span role="alert" className={styles.copyError}>
+            {copyError}
+          </span>
+        )}
         <button
-          className={styles.copyButton}
+          className={clsx(styles.copyButton, copyError && styles.copyButtonWithError)}
           onClick={handleCopy}
           aria-label={copied ? 'Copied to clipboard' : 'Copy code to clipboard'}>
           {copied ? (

@@ -145,3 +145,39 @@ describe('recommendation tracker', () => {
     expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('recommendation tracker — server-side rendering (issue #1480)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns an empty history when window is undefined', () => {
+    vi.stubGlobal('window', undefined);
+    expect(getHistory()).toEqual(emptyHistory);
+  });
+
+  it('returns a fresh object on every SSR call so mutations never leak', () => {
+    vi.stubGlobal('window', undefined);
+
+    const first = getHistory();
+    first.visitedDocs.push('patterns/leaked');
+    first.preferences.categoryPreferences.patterns = 5;
+    first.preferences.tagPreferences.tokens = 1;
+    first.preferences.difficultyPreferences.advanced = 1;
+
+    const second = getHistory();
+    expect(second).not.toBe(first);
+    expect(second.visitedDocs).not.toBe(first.visitedDocs);
+    expect(second.preferences).not.toBe(first.preferences);
+    expect(second).toEqual(emptyHistory);
+  });
+
+  it('does not touch localStorage during SSR', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
+    vi.stubGlobal('window', undefined);
+    getHistory();
+    expect(getItem).not.toHaveBeenCalled();
+    getItem.mockRestore();
+  });
+});
+
