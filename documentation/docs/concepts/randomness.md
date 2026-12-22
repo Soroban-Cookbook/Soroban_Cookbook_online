@@ -182,6 +182,10 @@ impl CoinFlip {
 }
 ```
 
+## Example
+
+See [`examples/randomness`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/randomness) for a working commit-reveal raffle contract with 9 tests, plus an `env.prng()` simulation helper.
+
 ## Learn more
 
 - [Security Fundamentals](/docs/security/fundamentals) — general security practices for Soroban contracts

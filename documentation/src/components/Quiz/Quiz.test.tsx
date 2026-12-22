@@ -180,3 +180,18 @@ describe('Quiz component', () => {
     expect(onComplete).toHaveBeenCalledWith(0, 1);
   });
 });
+
+describe('Quiz questions prop change', () => {
+  it('resets answers and submitted state when questions change', () => {
+    const { rerender } = render(<Quiz questions={singleChoiceQuestions} />);
+    fireEvent.click(screen.getByLabelText('4'));
+    fireEvent.click(screen.getByLabelText('Paris'));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(screen.getByRole('status')).toBeInTheDocument();
+
+    rerender(<Quiz questions={multipleChoiceQuestions} />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument();
+    screen.getAllByRole('checkbox').forEach((c) => expect(c).not.toBeChecked());
+  });
+});

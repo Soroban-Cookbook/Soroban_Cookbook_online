@@ -37,6 +37,12 @@
   color: var(--ifm-font-color-base);
 }
 
+.copyError {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--ifm-color-danger);
+}
+
 .copyButton {
   margin-left: auto;
   display: flex;
@@ -51,6 +57,10 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.copyButtonWithError {
+  margin-left: 0.5rem;
 }
 
 .copyButton:hover {

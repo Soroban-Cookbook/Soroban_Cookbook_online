@@ -6,9 +6,6 @@
 # when a Bun lockfile is present in that directory.
 version: 2
 updates:
-  # Application / documentation dependencies (Bun + package.json)
-version: 2
-updates:
   # Enable version updates for npm (Bun project dependencies under documentation/)
   - package-ecosystem: "npm"
     directory: "/documentation"
@@ -38,9 +35,6 @@ updates:
           - "@playwright/*"
           - "jsdom"
 
-  # GitHub Actions used by workflows under .github/workflows/
-    open-pull-requests-limit: 10
-
   # Enable version updates for Cargo (Rust examples)
   - package-ecosystem: "cargo"
     directory: "/examples"
@@ -49,15 +43,16 @@ updates:
     open-pull-requests-limit: 10
 
   # Enable version updates for GitHub Actions
+  # Dependabot will keep the pinned commit SHAs up to date and open PRs with
+  # updated SHAs + version comments when upstream tags move.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
       - "github-actions"
     commit-message:
       prefix: "chore(ci)"
-    open-pull-requests-limit: 10

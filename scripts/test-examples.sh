@@ -11,6 +11,8 @@
 
 set -euo pipefail
 
+rustup target add wasm32-unknown-unknown || true
+
 EXAMPLES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../examples" && pwd)"
 PASS=0
 FAIL=0
@@ -62,6 +64,47 @@ echo ""
 log_info "Running tests for ${#EXAMPLE_DIRS[@]} example(s) in ${EXAMPLES_DIR}"
 echo ""
 
+# ── companion Wasm builds ─────────────────────────────────────────────────────
+#
+# soroban-sdk's build script refuses every Wasm build unless the build system
+# sets SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2, which only
+# `stellar contract build` (stellar-cli v25.2.0+) does. A plain
+# `cargo build --target ...` therefore always fails with "failed to run custom
+# build command for soroban-sdk", so the Stellar CLI is required here.
+#
+# `stellar contract build` targets wasm32v1-none (the only Wasm target the SDK
+# accepts on Rust 1.82+). Companion crates declare their own [workspace], so the
+# artifact lands in <crate>/target/wasm32v1-none/release/, which is the path the
+# parent example's `contractimport!` reads.
+WASM_TARGET="wasm32v1-none"
+
+# Args: <companion-crate-dir> <label>
+build_companion_wasm() {
+  local crate_dir="$1" label="$2" crate_name wasm_file
+
+  if ! command -v stellar &>/dev/null; then
+    log_fail "'${label}' needs the Stellar CLI (v25.2.0+) to build its Wasm."
+    echo "Install it: https://developers.stellar.org/docs/tools/cli/install-cli" >&2
+    return 1
+  fi
+  if ! rustup target list --installed 2>/dev/null | grep -qx "$WASM_TARGET"; then
+    log_fail "'${label}' needs the '${WASM_TARGET}' target: rustup target add ${WASM_TARGET}"
+    return 1
+  fi
+
+  log_info "Building '${label}' Wasm …"
+  # Unset CARGO_TARGET_DIR so the artifact lands where contractimport! expects it.
+  env -u CARGO_TARGET_DIR stellar contract build \
+    --manifest-path "$crate_dir/Cargo.toml" 2>&1 || return 1
+
+  crate_name="$(awk -F'"' '/^name *=/{print $2; exit}' "$crate_dir/Cargo.toml")"
+  wasm_file="$crate_dir/target/$WASM_TARGET/release/${crate_name//-/_}.wasm"
+  if [ ! -f "$wasm_file" ]; then
+    log_fail "'${label}' — build reported success but ${wasm_file} is missing"
+    return 1
+  fi
+}
+
 # ── run tests ─────────────────────────────────────────────────────────────────
 
 for dir in "${EXAMPLE_DIRS[@]}"; do
@@ -79,50 +122,21 @@ for dir in "${EXAMPLE_DIRS[@]}"; do
 
   log_info "Testing '${name}' …"
 
-  # Upgradeable example requires v2 Wasm to be built before running tests.
-  if [ "$name" = "upgradeable" ] && [ -f "$dir/v2/Cargo.toml" ]; then
-    log_info "Building v2 Wasm for '${name}' …"
-    WASM_TARGET="wasm32v1-none"
-    if ! cargo build --manifest-path "$dir/v2/Cargo.toml" \
-        --target "$WASM_TARGET" --release \
-        --target-dir "$dir/v2/target" 2>&1; then
-      WASM_TARGET="wasm32-unknown-unknown"
-      if ! cargo build --manifest-path "$dir/v2/Cargo.toml" \
-          --target "$WASM_TARGET" --release \
-          --target-dir "$dir/v2/target" 2>&1; then
-        log_fail "'${name}' — v2 Wasm build FAILED"
-        (( FAIL++ )) || true
-        FAILED_EXAMPLES+=("$name")
-        echo ""
-        continue
-      fi
+  # Some examples' tests `contractimport!` a companion contract's Wasm, which
+  # must be built before the parent crate's tests compile.
+  companion=""
+  case "$name" in
+    upgradeable)      companion="v2" ;;
+    contract-factory) companion="child" ;;
+  esac
+  if [ -n "$companion" ] && [ -f "$dir/$companion/Cargo.toml" ]; then
+    if ! build_companion_wasm "$dir/$companion" "${name}/${companion}"; then
+      log_fail "'${name}' — ${companion} Wasm build FAILED"
+      (( FAIL++ )) || true
+      FAILED_EXAMPLES+=("$name")
+      echo ""
+      continue
     fi
-    mkdir -p "$dir/v2/target/wasm32-unknown-unknown/release" "$dir/v2/target/wasm32v1-none/release"
-    cp -f "$dir/v2/target/$WASM_TARGET/release/upgradeable_v2.wasm" "$dir/v2/target/wasm32-unknown-unknown/release/upgradeable_v2.wasm" 2>/dev/null || true
-    cp -f "$dir/v2/target/$WASM_TARGET/release/upgradeable_v2.wasm" "$dir/v2/target/wasm32v1-none/release/upgradeable_v2.wasm" 2>/dev/null || true
-  fi
-
-  # Contract factory requires child Wasm to be built before running tests.
-  if [ "$name" = "contract-factory" ] && [ -f "$dir/child/Cargo.toml" ]; then
-    log_info "Building child Wasm for '${name}' …"
-    WASM_TARGET="wasm32v1-none"
-    if ! cargo build --manifest-path "$dir/child/Cargo.toml" \
-        --target "$WASM_TARGET" --release \
-        --target-dir "$dir/child/target" 2>&1; then
-      WASM_TARGET="wasm32-unknown-unknown"
-      if ! cargo build --manifest-path "$dir/child/Cargo.toml" \
-          --target "$WASM_TARGET" --release \
-          --target-dir "$dir/child/target" 2>&1; then
-        log_fail "'${name}' — child Wasm build FAILED"
-        (( FAIL++ )) || true
-        FAILED_EXAMPLES+=("$name")
-        echo ""
-        continue
-      fi
-    fi
-    mkdir -p "$dir/child/target/wasm32-unknown-unknown/release" "$dir/child/target/wasm32v1-none/release"
-    cp -f "$dir/child/target/$WASM_TARGET/release/contract_factory_child.wasm" "$dir/child/target/wasm32-unknown-unknown/release/contract_factory_child.wasm" 2>/dev/null || true
-    cp -f "$dir/child/target/$WASM_TARGET/release/contract_factory_child.wasm" "$dir/child/target/wasm32v1-none/release/contract_factory_child.wasm" 2>/dev/null || true
   fi
 
   if cargo test --manifest-path "$dir/Cargo.toml" --lib 2>&1; then

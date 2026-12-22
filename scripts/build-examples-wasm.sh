@@ -66,6 +66,8 @@ fi
 # (not wasm-target-specific — they fail `cargo build`/`cargo test` on any
 # target). Tracked separately; skipped here so one broken legacy example
 # doesn't block this job from doing its job for the other ~30 crates.
+# SDK v28+ requires 'stellar contract build' (or the wasm32v1-none target)
+# so the build script can detect the CLI and emit compatible Wasm binaries.
 SKIP_EXAMPLES=(cross-contract)
 
 is_skipped() {

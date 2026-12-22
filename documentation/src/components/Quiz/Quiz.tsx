@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import clsx from 'clsx';
 import styles from './Quiz.module.css';
 
@@ -26,6 +26,12 @@ export interface QuizProps {
 export default function Quiz({ title = 'Quiz', questions, onComplete, className }: QuizProps) {
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [submitted, setSubmitted] = useState(false);
+
+  // Reset when a different quiz is supplied so stale answers never leak across quizzes.
+  useEffect(() => {
+    setAnswers({});
+    setSubmitted(false);
+  }, [questions]);
 
   const handleSingle = useCallback((questionId: string, optionId: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: [optionId] }));
