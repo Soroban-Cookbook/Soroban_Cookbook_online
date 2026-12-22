@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #![no_std]
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env};
 
@@ -10,6 +11,7 @@ pub struct RoyaltySplitter;
 pub enum Error {
     AlreadyWithdrawn = 1,
     NothingToWithdraw = 2,
+    Overflow = 3,
 }
 
 #[contracttype]
@@ -23,13 +25,13 @@ pub enum DataKey {
 impl RoyaltySplitter {
     /// Credit a recipient's share. The amount is added to the recipient's
     /// pending balance.
-    pub fn credit(env: Env, recipient: Address, amount: i128) {
+    pub fn credit(env: Env, recipient: Address, amount: i128) -> Result<(), Error> {
         recipient.require_auth();
-        let key = DataKey::Credit(recipient.clone());
+        let key = DataKey::Credit(recipient);
         let current: i128 = env.storage().persistent().get(&key).unwrap_or(0);
-        env.storage()
-            .persistent()
-            .set(&key, &current.checked_add(amount).unwrap());
+        let updated = current.checked_add(amount).ok_or(Error::Overflow)?;
+        env.storage().persistent().set(&key, &updated);
+        Ok(())
     }
 
     /// Withdraw the recipient's pending balance. Each recipient is paid
@@ -42,7 +44,7 @@ impl RoyaltySplitter {
             return Err(Error::AlreadyWithdrawn);
         }
 
-        let credit_key = DataKey::Credit(recipient.clone());
+        let credit_key = DataKey::Credit(recipient);
         let amount: i128 = env.storage().persistent().get(&credit_key).unwrap_or(0);
         if amount <= 0 {
             return Err(Error::NothingToWithdraw);
@@ -99,6 +101,17 @@ mod test {
 
         let result = client.try_withdraw(&recipient);
         assert_eq!(result.unwrap_err().unwrap(), Error::NothingToWithdraw);
+    }
+
+    #[test]
+    fn credit_overflow_returns_error() {
+        let (_env, client, recipient) = setup();
+
+        client.credit(&recipient, &i128::MAX);
+        let result = client.try_credit(&recipient, &1);
+        assert_eq!(result.unwrap_err().unwrap(), Error::Overflow);
+        // The failed credit must not change the pending balance.
+        assert_eq!(client.pending(&recipient), i128::MAX);
     }
 
     #[test]
