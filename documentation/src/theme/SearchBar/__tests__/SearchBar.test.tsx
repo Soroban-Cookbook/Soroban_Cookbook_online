@@ -80,6 +80,55 @@ describe('SearchBar', () => {
     });
   });
 
+  describe('search history does not persist PII (#1484)', () => {
+    const stored = () => localStorage.getItem('soroban_search_history');
+
+    async function search(query: string) {
+      const user = userEvent.setup();
+      render(<SearchBar />);
+      await user.type(screen.getByPlaceholderText(/Search/i), `${query}{Enter}`);
+    }
+
+    it('stores the sanitized query, not the raw email address', async () => {
+      await search('Contact Alice@Example.com');
+
+      expect(JSON.parse(stored()!)).toEqual(['contact <email>']);
+      expect(stored()).not.toMatch(/alice@example\.com/i);
+    });
+
+    it('redacts long hex tokens and long numbers', async () => {
+      const key = 'a'.repeat(40);
+      await search(`key ${key} id 12345678901`);
+
+      expect(JSON.parse(stored()!)).toEqual(['key <token> id <number>']);
+      expect(stored()).not.toContain(key);
+      expect(stored()).not.toContain('12345678901');
+    });
+
+    it('does not store queries shorter than MIN_QUERY_LENGTH', async () => {
+      await search(' a ');
+      expect(stored()).toBeNull();
+    });
+
+    it('keeps ordinary queries usable', async () => {
+      await search('  Token   Standards ');
+      expect(JSON.parse(stored()!)).toEqual(['token standards']);
+    });
+
+    it('cleans raw queries saved by earlier versions on load', () => {
+      localStorage.setItem(
+        'soroban_search_history',
+        JSON.stringify(['email bob@example.com', 'auth', 'AUTH', 'x']),
+      );
+      render(<SearchBar />);
+
+      expect(JSON.parse(stored()!)).toEqual(['email <email>', 'auth']);
+      fireEvent.focus(screen.getByPlaceholderText(/Search/i));
+      expect(screen.getByText('email <email>')).toBeInTheDocument();
+      expect(screen.queryByText(/bob@example\.com/)).not.toBeInTheDocument();
+    });
+  });
+
   it('clicking a result link navigates to the correct URL', async () => {
     const user = userEvent.setup();
     render(<SearchBar />);

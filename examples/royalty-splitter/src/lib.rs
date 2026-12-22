@@ -68,11 +68,12 @@ impl RoyaltySplitter {
 #[cfg(test)]
 mod test {
     use super::*;
-    use soroban_sdk::testutils::Address as _;
+    use soroban_sdk::{testutils::Address as _, Env};
 
     fn setup() -> (Env, RoyaltySplitterClient<'static>, Address) {
         let env = Env::default();
-        let contract_id = env.register(RoyaltySplitter, ());
+        env.mock_all_auths();
+        let contract_id = env.register(RoyaltySplitter, {});
         let client = RoyaltySplitterClient::new(&env, &contract_id);
         let recipient = Address::generate(&env);
         (env, client, recipient)
@@ -80,8 +81,7 @@ mod test {
 
     #[test]
     fn withdraw_pays_share_once() {
-        let (env, client, recipient) = setup();
-        env.mock_all_auths();
+        let (_env, client, recipient) = setup();
 
         client.credit(&recipient, &500);
         assert_eq!(client.pending(&recipient), 500);
@@ -92,24 +92,35 @@ mod test {
 
         // A second withdraw must fail with a contract error, not pay again.
         let result = client.try_withdraw(&recipient);
-        assert_eq!(result, Err(Ok(Error::AlreadyWithdrawn)));
+        assert_eq!(result.unwrap_err().unwrap(), Error::AlreadyWithdrawn);
     }
 
     #[test]
     fn withdraw_without_credit_fails() {
-        let (env, client, recipient) = setup();
-        env.mock_all_auths();
+        let (_env, client, recipient) = setup();
 
         let result = client.try_withdraw(&recipient);
-        assert_eq!(result, Err(Ok(Error::NothingToWithdraw)));
+        assert_eq!(result.unwrap_err().unwrap(), Error::NothingToWithdraw);
     }
 
     #[test]
-    #[should_panic]
-    fn credit_requires_auth() {
+    fn credit_overflow_returns_error() {
         let (_env, client, recipient) = setup();
 
-        // Without mocked auth, authorization must fail.
-        client.credit(&recipient, &100);
+        client.credit(&recipient, &i128::MAX);
+        let result = client.try_credit(&recipient, &1);
+        assert_eq!(result.unwrap_err().unwrap(), Error::Overflow);
+        // The failed credit must not change the pending balance.
+        assert_eq!(client.pending(&recipient), i128::MAX);
+    }
+
+    #[test]
+    fn credit_requires_auth() {
+        let env = Env::default();
+        let contract_id = env.register(RoyaltySplitter, {});
+        let client = RoyaltySplitterClient::new(&env, &contract_id);
+        let recipient = Address::generate(&env);
+
+        assert!(client.try_credit(&recipient, &100).is_err());
     }
 }

@@ -15,21 +15,13 @@ const STORAGE_KEY = 'soroban_recommendations_history';
 const MAX_HISTORY_LENGTH = 20;
 const MAX_PREFERENCE_ENTRIES = 50;
 
-const DEFAULT_HISTORY: UserHistory = {
-  visitedDocs: [],
-  preferences: {
-    categoryPreferences: {},
-    tagPreferences: {},
-    difficultyPreferences: {},
-  },
-};
-
 let cachedRawHistory: string | null = null;
 let cachedHistory: UserHistory | null = null;
 
 /**
- * Fresh empty history. Never return `DEFAULT_HISTORY` itself: callers may
- * mutate the result, and sharing the constant would leak state between
+ * Fresh empty history. Every code path that has no stored history (including
+ * server-side rendering) must return a new object from here: callers may
+ * mutate the result, and sharing one instance would leak state between
  * callers (and between tests).
  */
 function freshEmptyHistory(): UserHistory {
@@ -56,7 +48,7 @@ function copyHistory(history: UserHistory): UserHistory {
 
 export function getHistory(): UserHistory {
   if (typeof window === 'undefined') {
-    return DEFAULT_HISTORY;
+    return freshEmptyHistory();
   }
   const raw = safeLocalStorage.getItem(STORAGE_KEY);
 
