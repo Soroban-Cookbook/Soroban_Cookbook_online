@@ -4,8 +4,6 @@
 
 extern crate std;
 
-use soroban_sdk::{testutils::Address as _, Address, Env};
-
 /// A compact bitmap-based airdrop allowlist tracker.
 ///
 /// Each bit position corresponds to a claimer's sequential index (0, 1, 2, ...).
@@ -23,7 +21,7 @@ pub struct AirdropBitmap {
 impl AirdropBitmap {
     /// Creates a new bitmap with enough bits for `max_claimers` claimers.
     pub fn new(max_claimers: u32) -> Self {
-        let bytes_needed = ((max_claimers + 7) / 8) as usize;
+        let bytes_needed = max_claimers.div_ceil(8) as usize;
         AirdropBitmap {
             claims: vec![0u8; bytes_needed],
         }
@@ -108,4 +106,82 @@ fn test_double_claim_panics() {
 
     // Second claim at same index - will panic (expected)
     bitmap.claim(0);
+}
+
+// Proves the first and last index of the declared range work without touching their neighbours.
+#[test]
+fn test_first_and_last_index_are_claimable() {
+    let mut bitmap = AirdropBitmap::new(100);
+
+    bitmap.claim(0);
+    bitmap.claim(99);
+
+    assert!(bitmap.has_claimed(0));
+    assert!(bitmap.has_claimed(99));
+    assert!(!bitmap.has_claimed(1));
+    assert!(!bitmap.has_claimed(98));
+}
+
+// Proves indexes 7 and 8 land in different bytes: the last bit of byte 0 and the first of byte 1.
+#[test]
+fn test_claims_across_a_byte_boundary() {
+    let mut bitmap = AirdropBitmap::new(16);
+
+    bitmap.claim(7);
+    assert!(!bitmap.has_claimed(8));
+
+    bitmap.claim(8);
+    assert_eq!(bitmap.claims, [0b1000_0000, 0b0000_0001]);
+}
+
+// Proves the allocation rounds up to whole bytes, so a partial byte still gets storage.
+#[test]
+fn test_allocation_rounds_up_to_whole_bytes() {
+    assert_eq!(AirdropBitmap::new(0).claims.len(), 0);
+    assert_eq!(AirdropBitmap::new(1).claims.len(), 1);
+    assert_eq!(AirdropBitmap::new(8).claims.len(), 1);
+    assert_eq!(AirdropBitmap::new(9).claims.len(), 2);
+}
+
+// Proves `max_claimers` is a size hint, not a limit: a larger index grows the bitmap.
+#[test]
+fn test_claim_past_capacity_grows_bitmap() {
+    let mut bitmap = AirdropBitmap::new(8);
+    bitmap.claim(3);
+
+    bitmap.claim(20);
+
+    assert_eq!(bitmap.claims.len(), 3);
+    assert!(bitmap.has_claimed(20));
+    // The earlier claim survives the resize, and the new bytes start unclaimed.
+    assert!(bitmap.has_claimed(3));
+    assert!(!bitmap.has_claimed(19));
+}
+
+// Proves reading an index past the end reports "not claimed" and allocates nothing.
+#[test]
+fn test_has_claimed_out_of_range_is_false() {
+    let bitmap = AirdropBitmap::new(8);
+
+    assert!(!bitmap.has_claimed(8));
+    assert!(!bitmap.has_claimed(u32::MAX));
+    assert_eq!(bitmap.claims.len(), 1);
+}
+
+// Proves a rejected duplicate claim names the index and leaves every other bit unchanged.
+#[test]
+fn test_rejected_duplicate_leaves_bitmap_unchanged() {
+    let mut bitmap = AirdropBitmap::new(16);
+    bitmap.claim(5);
+    bitmap.claim(15);
+    let before = bitmap.clone();
+
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| bitmap.claim(15)));
+
+    let payload = result.unwrap_err();
+    assert_eq!(
+        payload.downcast_ref::<String>().map(String::as_str),
+        Some("Airdrop already claimed by index 15")
+    );
+    assert_eq!(bitmap.claims, before.claims);
 }

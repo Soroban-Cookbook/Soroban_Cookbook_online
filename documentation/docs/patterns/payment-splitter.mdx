@@ -1,0 +1,150 @@
+---
+title: Payment Splitter
+description: Split a contract's token balance between fixed payees using basis-point shares, and carry the rounding remainder into the next split.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="payment-splitter"
+  difficulty="beginner"
+  category="Token"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+A payment splitter receives tokens and divides them between a fixed list of payees. Each payee has a share in **basis points** (bps), where 10,000 bps is 100%. Anyone can call `split`, which pays every payee from whatever balance the contract holds at that moment.
+
+The problem it solves is trust. Without a splitter, one person receives the revenue and has to pay everyone else by hand. Here the shares are fixed when the contract is initialized, and no one has to approve each payout.
+
+:::warning[Teaching example]
+
+This contract has not been audited. In particular, `init` is unprotected and the admin can withdraw the whole balance. Read the [Gotchas](#gotchas) before you reuse it.
+
+:::
+
+## How it works
+
+### Setting the shares
+
+`init` adds up the shares and rejects any list that does not total exactly 10,000. It runs once: a second call fails with `AlreadyInitialized`.
+
+```rust
+        if env.storage().instance().has(&DataKey::Token) {
+            return Err(Error::AlreadyInitialized);
+        }
+
+        let mut total_shares: i128 = 0;
+        for payee in payees.iter() {
+            total_shares += payee.1;
+        }
+
+        if total_shares != 10000 {
+            return Err(Error::InvalidSharesSum);
+        }
+```
+
+### Funding the contract
+
+There is no deposit function. Anyone funds the splitter by sending the configured token to the contract's address with an ordinary token transfer.
+
+### Splitting the balance
+
+`split` reads the contract's balance once, then works out every payee's amount from that same figure. Payees whose amount rounds down to zero are skipped:
+
+```rust
+        let client = token::Client::new(&env, &token_addr);
+        let balance = client.balance(&env.current_contract_address());
+
+        if balance > 0 {
+            for payee in payees.iter() {
+                let share_amount = (balance * payee.1) / 10000;
+                if share_amount > 0 {
+                    client.transfer(&env.current_contract_address(), &payee.0, &share_amount);
+                }
+            }
+        }
+```
+
+Reading the balance before the loop matters. If the contract read it again for each payee, later payees would get a share of what was left instead of a share of the total.
+
+### Admin withdrawal
+
+`withdraw` lets the admin send any amount of the token to any address:
+
+```rust
+        admin.require_auth();
+
+        let token_addr: Address = env.storage().instance().get(&DataKey::Token).unwrap();
+
+        let client = token::Client::new(&env, &token_addr);
+        client.transfer(&env.current_contract_address(), &to, &amount);
+```
+
+## Storage and auth
+
+| Key | Storage type | Holds |
+| --- | --- | --- |
+| `DataKey::Admin` | **Instance** | The address allowed to call `withdraw`. |
+| `DataKey::Token` | **Instance** | The token to split. Its presence also marks the contract as initialized. |
+| `DataKey::Payees` | **Instance** | The full list of payee addresses and their shares. |
+
+Instance storage suits a short list that every `split` needs. All of it is loaded on every call, so a long payee list makes every call more expensive.
+
+| Call | Who must authorise |
+| --- | --- |
+| `init` | **Nobody.** Whoever calls it first chooses the admin, token, and payees. |
+| `split` | Nobody. The caller cannot influence who gets paid or how much. |
+| `withdraw` | The stored admin, through `admin.require_auth()`. |
+
+The contract needs no signature to move its own tokens in `split`: a contract that directly calls another contract is treated as having authorised that call.
+
+## Gotchas
+
+### Shares round down, and the contract keeps the remainder
+
+Integer division drops the fraction, so each payee's amount is rounded **down**. No payee receives the remainder. It stays in the contract and is counted in the balance for the next `split`.
+
+The example's test splits 10,005 units three ways:
+
+| Recipient | Share | Exact amount | Paid |
+| --- | --- | --- | --- |
+| Payee 1 | 5,000 bps | 5,002.5 | 5,002 |
+| Payee 2 | 3,000 bps | 3,001.5 | 3,001 |
+| Payee 3 | 2,000 bps | 2,001 | 2,001 |
+| Left in the contract | | | 1 |
+
+When no share is negative, the remainder is always smaller than the number of payees, counted in the token's smallest unit. If your contract must end at exactly zero, pay the last payee `balance - already_paid` instead of a calculated share.
+
+### Very small balances may pay nobody
+
+With the shares above, a balance of 1 unit gives every payee zero. `split` still succeeds, but nothing moves until more tokens arrive.
+
+### Protect `init`
+
+Because `init` has no authorization check, someone else could call it between your deployment and your own `init` call. Set these values in a constructor instead, so that deployment and setup happen together. See [Constructor Init](./constructor-init.mdx).
+
+### Only the total is validated
+
+`init` checks the sum of the shares, not each share. A list of 12,000 and -2,000 bps adds up to 10,000 and is accepted, but `split` then tries to pay the first payee more than the contract holds and fails. A real contract should reject any share that is zero or negative.
+
+### One failing payee blocks everyone
+
+All the transfers happen in one transaction. If one of them fails, for example because a payee's account has no trustline for the asset, the whole `split` is reverted and nobody is paid. The payee list cannot be edited, so the only way out is the admin's `withdraw`. Letting each payee collect their own share avoids this: see [Pull Payment](./pull-payment.mdx).
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/payment-splitter/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh payment-splitter
+```
+
+Source: [`examples/payment-splitter`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/payment-splitter)
