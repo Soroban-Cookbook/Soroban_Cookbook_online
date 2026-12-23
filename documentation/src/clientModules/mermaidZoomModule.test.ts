@@ -301,6 +301,8 @@ describe('mermaidZoomModule', () => {
       openLightbox(diagram);
 
       const lightbox = document.getElementById('mermaid-zoom-lightbox')!;
+      const closeButton = lightbox.querySelector('.mermaid-zoom-close') as HTMLElement;
+      const content = lightbox.querySelector('.mermaid-zoom-content') as HTMLElement;
 
       // Focus on first button
       lightbox.focus();
