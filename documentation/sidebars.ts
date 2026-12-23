@@ -108,6 +108,8 @@ const sidebars: SidebarsConfig = {
         'patterns/airdrop-bitmap',
         'patterns/merkle-proof',
         'patterns/multisig-wallet',
+        'patterns/single-range-clmm',
+        'patterns/twap-helper',
       ],
     },
     {

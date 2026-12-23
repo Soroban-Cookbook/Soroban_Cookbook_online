@@ -42,7 +42,7 @@ describe('CodePreview', () => {
     // Mock navigator.clipboard
     global.navigator.clipboard = {
       writeText: vi.fn().mockResolvedValue(undefined),
-    } as any;
+    } as unknown as Clipboard;
   });
 
   describe('basic rendering', () => {

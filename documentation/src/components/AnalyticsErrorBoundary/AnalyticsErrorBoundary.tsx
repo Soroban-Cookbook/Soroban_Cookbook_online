@@ -32,7 +32,7 @@ export default class AnalyticsErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // eslint-disable-next-line no-console -- error boundaries must surface caught errors
+    // eslint-disable-next-line no-console
     console.error(
       `[AnalyticsErrorBoundary] Error in ${this.props.componentName}:`,
       error,
@@ -42,7 +42,7 @@ export default class AnalyticsErrorBoundary extends React.Component<
     // Report to Sentry if available
     this.reportToSentry(error, errorInfo).catch(() => {
       // Sentry reporting failed - this is expected if Sentry is not configured
-      // eslint-disable-next-line no-console -- diagnostic for a failed Sentry report
+      // eslint-disable-next-line no-console
       console.warn(
         `[AnalyticsErrorBoundary] Failed to report error to Sentry for ${this.props.componentName}`,
       );
@@ -50,25 +50,21 @@ export default class AnalyticsErrorBoundary extends React.Component<
   }
 
   private async reportToSentry(error: Error, errorInfo: ErrorInfo): Promise<void> {
-    // Try to import Sentry dynamically (matches the pattern in Root.tsx)
-    try {
-      const Sentry = await import('@sentry/react');
+    // Try to import Sentry dynamically (matches the pattern in Root.tsx).
+    // Sentry failed to load (network issue, ad-blocker, etc.) is expected;
+    // the caller catches it so error monitoring never breaks the page.
+    const Sentry = await import('@sentry/react');
 
-      // Check if Sentry was initialized (has DSN configured)
-      // The init() call in Root.tsx sets up Sentry only when SENTRY_DSN is present
-      if (Sentry.getClient()) {
-        Sentry.captureException(error, {
-          extra: {
-            componentName: this.props.componentName,
-            componentStack: errorInfo.componentStack,
-          },
-          tags: { errorBoundary: 'analytics' },
-        });
-      }
-    } catch (importError) {
-      // Sentry failed to load (network issue, ad-blocker, etc.)
-      // Silently swallow - error monitoring must never break the page
-      throw importError; // Re-throw so the outer catch can log appropriately
+    // Check if Sentry was initialized (has DSN configured)
+    // The init() call in Root.tsx sets up Sentry only when SENTRY_DSN is present
+    if (Sentry.getClient()) {
+      Sentry.captureException(error, {
+        extra: {
+          componentName: this.props.componentName,
+          componentStack: errorInfo.componentStack,
+        },
+        tags: { errorBoundary: 'analytics' },
+      });
     }
   }
 

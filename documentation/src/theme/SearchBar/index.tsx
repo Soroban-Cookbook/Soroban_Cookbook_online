@@ -11,25 +11,6 @@ type Props = WrapperProps<typeof SearchBarType>;
 const STORAGE_KEY = 'soroban_search_history';
 const MAX_HISTORY = 5;
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item: unknown) => typeof item === 'string');
-}
-
-/**
- * Sanitizes stored history entries: runs each through `sanitizeSearchTerm`
- * (the same PII stripping used for analytics), drops entries it rejects, and
- * removes duplicates. Applied on load so history written by earlier versions,
- * which stored raw queries, is cleaned too.
- */
-function sanitizeHistory(entries: string[]): string[] {
-  const sanitized: string[] = [];
-  for (const entry of entries) {
-    const term = sanitizeSearchTerm(entry);
-    if (term !== null && !sanitized.includes(term)) sanitized.push(term);
-  }
-  return sanitized.slice(0, MAX_HISTORY);
-}
-
 export default function SearchBarWrapper(props: Props): React.ReactElement {
   const [history, setHistory] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
