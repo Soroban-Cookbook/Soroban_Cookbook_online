@@ -260,6 +260,11 @@ jobs:
       - name: Install Stellar CLI (required by soroban-sdk 28 build.rs)
         uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
 
+      - name: Verify Stellar CLI is on PATH
+        run: |
+          which stellar
+          stellar --version
+
       - name: Cache Cargo registry
         uses: actions/cache@v6
         with:

@@ -18,3 +18,13 @@ soroban-sdk = { version = "28.0.0", features = ["testutils"] }
 # Standalone workspace so this example builds and tests in isolation, independent
 # of the (currently in-flight) parent examples workspace.
 [workspace]
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
