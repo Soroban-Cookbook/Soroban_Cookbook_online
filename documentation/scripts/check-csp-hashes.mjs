@@ -6,7 +6,7 @@
  * - documentation/docusaurus.config.ts
  *
  * Ensures:
- * 1. Single source of truth (matches CANONICAL_CSP_HEADER and CANONICAL_CSP_META from csp-policy.mjs)
+ * 1. Single source of truth (vercel.json and static/_headers match CANONICAL_CSP_HEADER from csp-policy.mjs)
  * 2. 'unsafe-inline' is absent from script-src
  * 3. connect-src is restricted to specific trusted origins (no wildcard https:)
  * 4. form-action is restricted to 'self' (no wildcard https:)

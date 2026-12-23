@@ -27,6 +27,7 @@ members = [
     "lending",
     "marketplace",
     "merkle-proof",
+    "nft",
     "multi-token-vault",
     "multisig-timelock-upgrade",
     "multisig-wallet",
@@ -35,6 +36,7 @@ members = [
     "pausable-token",
     "payment-splitter",
     "price-oracle",
+    "randomness",
     "rate-limit",
     "reentrancy-guard",
     "refundable-deposit",
@@ -61,7 +63,9 @@ members = [
 resolver = "2"
 
 [workspace.dependencies]
-soroban-sdk = { version = "28.0.0", features = ["testutils"] }
+# Keep testutils out of normal dependencies so workspace crates can still be
+# compiled for wasm; tests opt in through their own [dev-dependencies].
+soroban-sdk = "28.0.0"
 
 # The release profile is declared once at the workspace root so it applies to
 # every example contract. Per-package `[profile.release]` tables are silently

@@ -4,6 +4,7 @@ import type SearchBarType from '@theme/SearchBar';
 import type { WrapperProps } from '@docusaurus/types';
 import styles from './styles.module.css';
 import { safeLocalStorage } from '../../utils/safeLocalStorage';
+import { sanitizeSearchTerm } from '../../utils/searchAnalytics';
 
 type Props = WrapperProps<typeof SearchBarType>;
 
@@ -21,22 +22,32 @@ export default function SearchBarWrapper(props: Props): React.ReactElement {
   useEffect(() => {
     const stored = safeLocalStorage.getItem(STORAGE_KEY);
     if (!stored) return;
+    let parsed: unknown;
     try {
-      setHistory(JSON.parse(stored));
+      parsed = JSON.parse(stored);
     } catch {
       // Corrupt history payload — ignore and start fresh.
+      return;
     }
+    if (!isStringArray(parsed)) return;
+    const sanitized = sanitizeHistory(parsed);
+    if (JSON.stringify(sanitized) !== stored) {
+      // Rewrite so raw queries saved by earlier versions do not stay in storage.
+      safeLocalStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+    }
+    setHistory(sanitized);
   }, []);
 
   // Save history to localStorage (best-effort: the in-memory history stays
-  // usable even when the write fails)
+  // usable even when the write fails). Queries are sanitized first so email
+  // addresses, keys and long numbers are never persisted (issue #1484).
   const saveQuery = (query: string) => {
-    const trimmed = query.trim();
-    if (!trimmed || trimmed.length < 2) return;
+    const term = sanitizeSearchTerm(query);
+    if (term === null) return;
 
     setHistory((prev) => {
-      const filtered = prev.filter((item) => item !== trimmed);
-      const updated = [trimmed, ...filtered].slice(0, MAX_HISTORY);
+      const filtered = prev.filter((item) => item !== term);
+      const updated = [term, ...filtered].slice(0, MAX_HISTORY);
       safeLocalStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       return updated;
     });

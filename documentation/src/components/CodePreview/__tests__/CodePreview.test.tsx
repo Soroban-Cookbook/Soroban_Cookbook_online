@@ -151,6 +151,22 @@ describe('CodePreview', () => {
       expect(global.navigator.clipboard.writeText).toHaveBeenCalledWith(RUST_CODE);
     });
 
+    it('shows a manual-copy error when the Clipboard API is unavailable', async () => {
+      const user = userEvent.setup();
+      Object.defineProperty(global.navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      });
+
+      render(<CodePreview code={RUST_CODE} />);
+      await user.click(screen.getByRole('button', { name: /Copy/ }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Clipboard unavailable. Select and copy the code manually.',
+      );
+      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+    });
+
     it('has proper accessibility attributes', () => {
       render(<CodePreview code={RUST_CODE} />);
       const copyButton = screen.getByRole('button');

@@ -1,7 +1,7 @@
 [
   {
     "id": "components/alert-callout-showcase",
-    "title": "Alert & Callout Showcase",
+    "title": "alert-callout-showcase",
     "description": "Complete showcase of alert and callout components",
     "category": "components",
     "difficulty": "beginner",
@@ -20,7 +20,7 @@
   },
   {
     "id": "components/alerts",
-    "title": "Alerts",
+    "title": "alerts",
     "description": "Alert components for important messages",
     "category": "components",
     "difficulty": "beginner",
@@ -35,7 +35,7 @@
   },
   {
     "id": "components/buttons",
-    "title": "Button Component",
+    "title": "buttons",
     "description": "Soroban Cookbook button system with variants, sizes, states, icon support, and accessibility guidance.",
     "category": "components",
     "difficulty": "beginner",
@@ -49,7 +49,7 @@
   },
   {
     "id": "components/callouts",
-    "title": "Callouts",
+    "title": "callouts",
     "description": "Callout components for documentation emphasis",
     "category": "components",
     "difficulty": "beginner",
@@ -66,7 +66,7 @@
   },
   {
     "id": "components/iconography",
-    "title": "Iconography",
+    "title": "iconography",
     "description": "Guide for using icons in the Soroban Cookbook documentation",
     "category": "components",
     "difficulty": "beginner",
@@ -79,7 +79,7 @@
   },
   {
     "id": "components/testimonials",
-    "title": "Testimonials Component",
+    "title": "testimonials",
     "description": "Community testimonials section component with responsive cards and social channels.",
     "category": "components",
     "difficulty": "beginner",
@@ -109,7 +109,7 @@
   {
     "id": "concepts/authorization-trees",
     "title": "Authorization Trees and Sub-Invocations",
-    "description": "How Soroban authorization trees work for nested cross-contract calls — signed invocation trees, require_auth propagation, env.authorize_as_current_contract, mock_auths, and debugging Error(Auth, InvalidAction).",
+    "description": "Soroban tutorial on Authorization Trees and Sub-Invocations.",
     "category": "concepts",
     "difficulty": "intermediate",
     "status": "stable",
@@ -123,7 +123,7 @@
   },
   {
     "id": "concepts/best-practices",
-    "title": "Best Practices",
+    "title": "Soroban Best Practices",
     "description": "Essential dos and donts for Soroban smart contract development — safe patterns, input validation, and a production-ready contract checklist.",
     "category": "concepts",
     "difficulty": "beginner",
@@ -186,8 +186,8 @@
   },
   {
     "id": "concepts/cross-contract-invocation",
-    "title": "Cross-Contract Invocation",
-    "description": "A practical guide to secure and maintainable cross-contract calls in Soroban — mechanics, failure modes, defensive patterns, and testing recommendations.",
+    "title": "cross-contract-invocation",
+    "description": "Soroban tutorial on cross-contract-invocation.",
     "category": "concepts",
     "difficulty": "intermediate",
     "status": "stable",
@@ -206,7 +206,7 @@
   {
     "id": "concepts/custom-accounts",
     "title": "Custom Accounts",
-    "description": "How Soroban custom accounts implement __check_auth, how they differ from require_auth on normal contracts, and how to avoid replay, nonce, and authorization policy bugs.",
+    "description": "Soroban tutorial on Custom Accounts.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -221,8 +221,8 @@
   },
   {
     "id": "concepts/error-handling",
-    "title": "Error Handling in Soroban",
-    "description": "Understanding error handling in Soroban smart contracts",
+    "title": "error-handling",
+    "description": "Soroban tutorial on error-handling.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -342,8 +342,8 @@
   },
   {
     "id": "concepts/rpc-and-horizon",
-    "title": "RPC and Horizon",
-    "description": "When to use Soroban RPC versus Horizon for simulateTransaction, contract events, classic operations, and account data — with a decision table and official doc links.",
+    "title": "RPC vs Horizon",
+    "description": "Soroban tutorial on RPC vs Horizon.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -362,7 +362,7 @@
   {
     "id": "concepts/sep-41-token-standard",
     "title": "SEP-41 Token Standard",
-    "description": "SEP-41 fungible token interface for Soroban — methods, metadata, allowances, transfers, burns, events, and how SAC and custom tokens align with the specification.",
+    "description": "Soroban tutorial on SEP-41 Token Standard.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -377,7 +377,7 @@
   {
     "id": "concepts/simulation-and-footprints",
     "title": "Simulation and Footprints",
-    "description": "Understand transaction preflight simulation, ledger footprints (read-only and read-write), authorization modes, and why simulations can succeed while on-chain invocations fail.",
+    "description": "Soroban tutorial on Simulation and Footprints.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -396,7 +396,7 @@
   {
     "id": "concepts/stellar-asset-contract",
     "title": "Stellar Asset Contract (SAC)",
-    "description": "Deep-dive into the Stellar Asset Contract — classic assets, wrapping, SAC IDs, admin authority, CLI references, and when to prefer SAC over custom tokens.",
+    "description": "Soroban tutorial on Stellar Asset Contract (SAC).",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -411,7 +411,7 @@
   },
   {
     "id": "concepts/storage",
-    "title": "Storage",
+    "title": "Storage Patterns",
     "description": "Master Sorobans three storage types — instance, persistent, and temporary — and learn patterns for efficient, scalable contract state management.",
     "category": "concepts",
     "difficulty": "intermediate",
@@ -447,7 +447,7 @@
   {
     "id": "concepts/testing-strategies",
     "title": "Advanced Soroban Testing Strategies",
-    "description": "Design resilient Soroban test suites with unit, integration, and fuzz testing patterns connected to workspace-level Cargo and CI automation.",
+    "description": "Soroban tutorial on Advanced Soroban Testing Strategies.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -480,7 +480,7 @@
   {
     "id": "concepts/token-standards",
     "title": "Soroban Token Standards Overview",
-    "description": "Compare Stellar Asset Contract (SAC) and custom Soroban token designs, including when to use each model and how the cookbook token-transfer example differs.",
+    "description": "Soroban tutorial on Soroban Token Standards Overview.",
     "category": "concepts",
     "difficulty": "beginner",
     "status": "stable",
@@ -498,7 +498,7 @@
   },
   {
     "id": "contributing",
-    "title": "Contributing to Soroban Cookbook",
+    "title": "Run unit tests (watch mode for development)",
     "description": "Learn how to contribute to the Soroban Cookbook project.",
     "category": "general",
     "difficulty": "beginner",
@@ -529,8 +529,8 @@
   },
   {
     "id": "contributing/add-tested-example",
-    "title": "Adding a Tested Code Example",
-    "description": "How to contribute a new Soroban code example that is validated automatically by CI.",
+    "title": "Test only your new example",
+    "description": "Soroban tutorial on Test only your new example.",
     "category": "contributing",
     "difficulty": "beginner",
     "status": "stable",
@@ -560,7 +560,7 @@
   },
   {
     "id": "contributing/image-optimization",
-    "title": "Image Optimization Guidelines",
+    "title": "image-optimization",
     "description": "Best practices for using images in Soroban Cookbook documentation",
     "category": "contributing",
     "difficulty": "beginner",
@@ -573,8 +573,8 @@
   },
   {
     "id": "contributing/internal-linking",
-    "title": "Internal Linking Strategy",
-    "description": "How to structure cross-links across the Soroban Cookbook for SEO, discoverability, and reader navigation.",
+    "title": "internal-linking",
+    "description": "Soroban tutorial on internal-linking.",
     "category": "contributing",
     "difficulty": "beginner",
     "status": "stable",
@@ -631,7 +631,7 @@
   },
   {
     "id": "contributing/performance-impact",
-    "title": "Image Optimization Performance Impact",
+    "title": "performance-impact",
     "description": "Before and after metrics for image optimization implementation",
     "category": "contributing",
     "difficulty": "beginner",
@@ -645,8 +645,8 @@
   },
   {
     "id": "contributing/snippet-drift",
-    "title": "Keeping Code Snippets in Sync (Snippet-Drift Check)",
-    "description": "How to use the src= convention to keep Rust fences in pattern docs permanently in sync with their example files.",
+    "title": "Keeping Code Snippets in Sync",
+    "description": "Soroban tutorial on Keeping Code Snippets in Sync.",
     "category": "contributing",
     "difficulty": "beginner",
     "status": "stable",
@@ -656,8 +656,8 @@
   },
   {
     "id": "contributing/soroban-test-snapshots",
-    "title": "Reviewing Soroban Test Snapshots",
-    "description": "Regenerate and review Soroban SDK test snapshots without accepting unrelated JSON changes.",
+    "title": "soroban-test-snapshots",
+    "description": "Soroban tutorial on soroban-test-snapshots.",
     "category": "contributing",
     "difficulty": "beginner",
     "status": "stable",
@@ -691,7 +691,7 @@
   {
     "id": "contributing/unaudited-example-notice",
     "title": "Unaudited Example Notice Policy",
-    "description": "When pattern and security pages must show the shared unaudited / not-for-production notice, what it says, and where it goes.",
+    "description": "Soroban tutorial on Unaudited Example Notice Policy.",
     "category": "contributing",
     "difficulty": "beginner",
     "status": "stable",
@@ -717,7 +717,7 @@
   },
   {
     "id": "design-system/alerts-callouts",
-    "title": "Alerts & Callouts",
+    "title": "alerts-callouts",
     "description": "Alert and callout components for important messages and documentation emphasis",
     "category": "design-system",
     "difficulty": "beginner",
@@ -734,8 +734,8 @@
   },
   {
     "id": "design-system/badges-tags",
-    "title": "Badges & Tags",
-    "description": "Difficulty badges, category tags, status indicators, size variants, and accessibility guidelines for the Soroban Cookbook.",
+    "title": "badges-tags",
+    "description": "Soroban tutorial on badges-tags.",
     "category": "design-system",
     "difficulty": "beginner",
     "status": "stable",
@@ -752,8 +752,8 @@
   },
   {
     "id": "design-system/buttons",
-    "title": "Button System",
-    "description": "Visual variants, sizes, states, icon integration, button groups, accessibility, and dark mode support for the Soroban Cookbook button system.",
+    "title": "buttons",
+    "description": "Soroban tutorial on buttons.",
     "category": "design-system",
     "difficulty": "beginner",
     "status": "stable",
@@ -766,8 +766,8 @@
   },
   {
     "id": "design-system/empty-states",
-    "title": "Empty States",
-    "description": "Reusable empty-state patterns for docs, search, and pattern flows in the Soroban Cookbook design system.",
+    "title": "empty-states",
+    "description": "Soroban tutorial on empty-states.",
     "category": "design-system",
     "difficulty": "beginner",
     "status": "stable",
@@ -780,8 +780,8 @@
   },
   {
     "id": "design-system/typography",
-    "title": "Typography System",
-    "description": "Font families, type scale, heading hierarchy, responsive sizing, and accessibility guidelines for Soroban Cookbook developers.",
+    "title": "typography",
+    "description": "Soroban tutorial on typography.",
     "category": "design-system",
     "difficulty": "beginner",
     "status": "stable",
@@ -799,7 +799,7 @@
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -811,8 +811,8 @@
   },
   {
     "id": "getting-started/browser-server-compilation",
-    "title": "Browser & Server-Side Compilation Spike",
-    "description": "Feasibility evaluation, architectural design, and constraint analysis for browser-based and server-side compilation of Soroban smart contracts.",
+    "title": "Browser & Server-Side Soroban Compilation",
+    "description": "Soroban tutorial on Browser & Server-Side Soroban Compilation.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
@@ -828,12 +828,12 @@
   },
   {
     "id": "getting-started/building-and-compilation",
-    "title": "Building and Compilation",
-    "description": "A complete guide to compiling Soroban smart contracts — from source to WebAssembly artifact, including flags, optimization strategies, and common build error remediation.",
+    "title": "Add the WASM compilation target used by this repository",
+    "description": "Soroban tutorial on Add the WASM compilation target used by this repository.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "optimization",
       "errors"
@@ -842,12 +842,12 @@
   },
   {
     "id": "getting-started/contract-interaction",
-    "title": "Contract Interaction Tutorial",
-    "description": "How to interact with deployed Soroban contracts from CLI and app contexts.",
+    "title": "Pass an integer value by name",
+    "description": "Soroban tutorial on Pass an integer value by name.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -861,11 +861,11 @@
   {
     "id": "getting-started/contract-testing",
     "title": "Contract Testing Guide",
-    "description": "Write Soroban contract tests with Env::default(), env.register, generated clients, auth mocks, and snapshot helpers that match the examples in this repo.",
+    "description": "Soroban tutorial on Contract Testing Guide.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -890,12 +890,12 @@
   },
   {
     "id": "getting-started/deploy-mainnet",
-    "title": "Deploy to Mainnet",
-    "description": "A risk-aware guide to deploying Soroban smart contracts to Stellar mainnet — pre-deploy checklist, release gating, security controls, and post-deploy monitoring.",
+    "title": "Inspect the on-chain contract interface (inspect --id is not a current flag)",
+    "description": "Soroban tutorial on Inspect the on-chain contract interface (inspect --id is not a current flag).",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -915,7 +915,7 @@
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -933,7 +933,7 @@
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 15,
+    "time": 10,
     "tags": [
       "storage",
       "optimization",
@@ -958,12 +958,12 @@
   },
   {
     "id": "getting-started/invoke-host-function",
-    "title": "Transaction Anatomy — Invoking a Contract",
-    "description": "Understand how a classic Stellar account invokes a Soroban contract via the InvokeHostFunction operation — including XDR structure, CLI walkthrough, and Stellar Lab inspection.",
+    "title": "Transaction Anatomy: Invoking a Contract",
+    "description": "Soroban tutorial on Transaction Anatomy: Invoking a Contract.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "events",
@@ -990,11 +990,11 @@
   {
     "id": "getting-started/local-testing",
     "title": "Local Testing and Simulation",
-    "description": "This page has moved to the canonical local testing guide and redirects to the shared simulation workflow.",
+    "description": "Soroban tutorial on Local Testing and Simulation.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 15,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1004,12 +1004,12 @@
   },
   {
     "id": "getting-started/local-testing-and-simulation",
-    "title": "Local Testing and Simulation",
-    "description": "Test and simulate your Soroban contracts locally before deploying to testnet. Covers sandbox invocation, unit testing, state inspection, and iterative development workflows.",
+    "title": "Run all tests",
+    "description": "Soroban tutorial on Run all tests.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1023,7 +1023,7 @@
   {
     "id": "getting-started/networks",
     "title": "Stellar Networks",
-    "description": "One table of the four Stellar networks — local/standalone, testnet, futurenet, and mainnet — with RPC URLs, friendbot, network passphrases, and when to use each.",
+    "description": "Soroban tutorial on Stellar Networks.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
@@ -1056,7 +1056,7 @@
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 5,
+    "time": 10,
     "tags": [
       "auth",
       "errors"
@@ -1065,12 +1065,12 @@
   },
   {
     "id": "getting-started/setup-linux",
-    "title": "Setup on Linux",
+    "title": "Linux Environment Setup",
     "description": "Set up your Soroban development environment on Linux — complete guide for Ubuntu, Debian, and other distributions.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "errors",
@@ -1080,12 +1080,12 @@
   },
   {
     "id": "getting-started/setup-macos",
-    "title": "Setup on macOS",
+    "title": "macOS Environment Setup",
     "description": "Set up your Soroban development environment on macOS — Intel and Apple Silicon.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "events",
@@ -1095,12 +1095,12 @@
   },
   {
     "id": "getting-started/setup-windows",
-    "title": "Setup on Windows",
+    "title": "Windows Environment Setup",
     "description": "Set up your Soroban development environment on Windows — guides for both WSL 2 and native Windows installation.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1112,12 +1112,12 @@
   },
   {
     "id": "getting-started/stellar-cli-migration",
-    "title": "Stellar CLI vs Legacy Soroban CLI Migration Guide",
-    "description": "Complete command mapping and migration guide from legacy soroban-cli (soroban) to the unified stellar-cli (stellar).",
+    "title": "Stellar CLI vs Legacy Soroban CLI",
+    "description": "Soroban tutorial on Stellar CLI vs Legacy Soroban CLI.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 15,
+    "time": 10,
     "tags": [
       "storage",
       "events",
@@ -1142,12 +1142,12 @@
   },
   {
     "id": "getting-started/wallets",
-    "title": "Wallet Integration Guide",
-    "description": "Connect Freighter wallet to sign Soroban transactions from a dapp, including network setup, access requests, transaction signing, and common errors.",
+    "title": "wallets",
+    "description": "Soroban tutorial on wallets.",
     "category": "getting-started",
     "difficulty": "beginner",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1159,8 +1159,8 @@
   },
   {
     "id": "legal/privacy",
-    "title": "Privacy Policy",
-    "description": "Soroban tutorial on Privacy Policy.",
+    "title": "privacy",
+    "description": "Soroban tutorial on privacy.",
     "category": "legal",
     "difficulty": "beginner",
     "status": "stable",
@@ -1176,7 +1176,7 @@
   },
   {
     "id": "migrations/baseline-22-0",
-    "title": "Baseline: docs versioning starts at 22.0",
+    "title": "Baseline: docs versioning starts at `22.0`",
     "description": "What documentation version 22.0 represents and how to use versioned docs going forward.",
     "category": "migrations",
     "difficulty": "beginner",
@@ -1187,7 +1187,7 @@
   },
   {
     "id": "migrations/template",
-    "title": "Template: Migrating from X to Y",
+    "title": "Migrating from `<from-version>` to `<to-version>`",
     "description": "Template for writing a new migration guide when cutting a documentation version.",
     "category": "migrations",
     "difficulty": "beginner",
@@ -1201,12 +1201,12 @@
   },
   {
     "id": "patterns/access-control",
-    "title": "Role-Based Access Control",
-    "description": "Practical patterns for role-based access control, role storage, and grant/revoke flows in Soroban contracts.",
+    "title": "access-control",
+    "description": "Soroban tutorial on access-control.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1218,7 +1218,7 @@
   },
   {
     "id": "patterns/address-authorization",
-    "title": "Account vs Contract Authorization",
+    "title": "address-authorization",
     "description": "Understand Address authorization for user accounts and contract callers in Soroban.",
     "category": "patterns",
     "difficulty": "intermediate",
@@ -1230,13 +1230,29 @@
     "href": "/docs/patterns/address-authorization"
   },
   {
-    "id": "patterns/authorization",
-    "title": "Authorization & Access Control Patterns",
-    "description": "Practical patterns for authorization, roles, and capability boundaries in Soroban contracts.",
+    "id": "patterns/airdrop-bitmap",
+    "title": "Airdrop Claim Bitmap",
+    "description": "Track which airdrop recipients have claimed using one bit per recipient instead of one storage entry per address.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 25,
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/airdrop-bitmap"
+  },
+  {
+    "id": "patterns/authorization",
+    "title": "authorization",
+    "description": "Soroban tutorial on authorization.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1249,7 +1265,7 @@
   },
   {
     "id": "patterns/balance-snapshot",
-    "title": "Balance Snapshot",
+    "title": "balance-snapshot",
     "description": "Capture a holders balance at a point in time for airdrops, dividends, and audits.",
     "category": "patterns",
     "difficulty": "intermediate",
@@ -1263,12 +1279,12 @@
   },
   {
     "id": "patterns/basic-token",
-    "title": "Basic Token Implementation",
-    "description": "Complete token contract with mint, transfer, and balance functions — foundation for token standards.",
+    "title": "Phase 5 (issue #333): API keyword frontmatter for code-snippet search.",
+    "description": "Soroban tutorial on Phase 5 (issue #333): API keyword frontmatter for code-snippet search..",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1280,12 +1296,12 @@
   },
   {
     "id": "patterns/batch-operations",
-    "title": "Batch Operations",
-    "description": "Bound repeated Soroban operations to amortize shared costs without creating unbounded work.",
+    "title": "batch-operations",
+    "description": "Soroban tutorial on batch-operations.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 15,
+    "time": 10,
     "tags": [
       "optimization",
       "authorization",
@@ -1300,12 +1316,12 @@
   },
   {
     "id": "patterns/constant-product-amm",
-    "title": "Constant-Product AMM",
-    "description": "Implement and understand an x·y=k constant-product automated market maker (AMM) on Soroban — covering the invariant, rounding, donation attacks, and LP accounting.",
+    "title": "constant-product-amm",
+    "description": "Soroban tutorial on constant-product-amm.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1316,13 +1332,30 @@
     "href": "/docs/patterns/constant-product-amm"
   },
   {
-    "id": "patterns/contract-factory",
-    "title": "Contract Factory",
-    "description": "Deploy multiple contract instances from a factory contract",
+    "id": "patterns/constructor-init",
+    "title": "Constructor vs. Initialize",
+    "description": "Compare setting up contract state with a deploy-time __constructor against a separate, guarded initialize call.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "events",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/constructor-init"
+  },
+  {
+    "id": "patterns/contract-factory",
+    "title": "Contract Factory Pattern",
+    "description": "Soroban tutorial on Contract Factory Pattern.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
     "tags": [
       "",
       "auth",
@@ -1336,12 +1369,12 @@
   },
   {
     "id": "patterns/contract-registry",
-    "title": "Contract Registry",
-    "description": "Map stable byte names to contract addresses with administrative authorization",
+    "title": "Contract Registry / Name Service",
+    "description": "Soroban tutorial on Contract Registry / Name Service.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "",
       "auth",
@@ -1356,7 +1389,7 @@
   {
     "id": "patterns/counter",
     "title": "Counter",
-    "description": "Minimal on-chain counter with increment, get, and reset. Demonstrates instance storage and the snippet-drift convention.",
+    "description": "Soroban tutorial on Counter.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
@@ -1373,12 +1406,12 @@
   },
   {
     "id": "patterns/cross-contract",
-    "title": "Cross-Contract Vault",
-    "description": "A multi-contract Soroban pattern that shows a vault calling a token contract with auth propagation, fallback handling, and end-to-end tests.",
+    "title": "Cross-Contract Vault Pattern",
+    "description": "Soroban tutorial on Cross-Contract Vault Pattern.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "cross-contract",
       "tokens",
@@ -1390,12 +1423,12 @@
   },
   {
     "id": "patterns/custom-types",
-    "title": "Designing Robust Custom Types",
-    "description": "Best practices for modeling, serialization, and evolution of custom data types in Soroban.",
+    "title": "custom-types",
+    "description": "Soroban tutorial on custom-types.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1409,12 +1442,12 @@
   },
   {
     "id": "patterns/error-handling",
-    "title": "Error Handling",
-    "description": "Error taxonomy, custom error patterns, and user-facing clarity strategies.",
+    "title": "Phase 5 (issue #333): API keyword frontmatter for code-snippet search.",
+    "description": "Soroban tutorial on Phase 5 (issue #333): API keyword frontmatter for code-snippet search..",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1427,12 +1460,12 @@
   },
   {
     "id": "patterns/error-recovery",
-    "title": "Error Recovery Patterns",
-    "description": "Comprehensive error handling patterns for Soroban smart contracts",
+    "title": "error-recovery",
+    "description": "Soroban tutorial on error-recovery.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1445,7 +1478,7 @@
   {
     "id": "patterns/escrow-basic",
     "title": "Escrow — Basic",
-    "description": "Two-party escrow with buyer, seller, and arbiter roles. Covers deposit, conditional release, and arbiter-controlled refund.",
+    "description": "Soroban tutorial on Escrow — Basic.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
@@ -1465,7 +1498,7 @@
   {
     "id": "patterns/escrow-multiparty",
     "title": "Multi-Party Escrow",
-    "description": ">",
+    "description": "Soroban tutorial on Multi-Party Escrow.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
@@ -1498,8 +1531,8 @@
   },
   {
     "id": "patterns/flash-loan",
-    "title": "Flash Loan Pattern",
-    "description": "Learn how to implement a secure flash loan pattern with atomic repayment and fees in Soroban.",
+    "title": "flash-loan",
+    "description": "Soroban tutorial on flash-loan.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
@@ -1515,8 +1548,8 @@
   },
   {
     "id": "patterns/hello-world",
-    "title": "Hello World Storage",
-    "description": "Minimal Soroban contract with instance storage — pattern template example.",
+    "title": "hello-world",
+    "description": "Soroban tutorial on hello-world.",
     "category": "patterns",
     "difficulty": "beginner",
     "status": "stable",
@@ -1547,12 +1580,12 @@
   },
   {
     "id": "patterns/lifecycle-upgrades",
-    "title": "Contract Lifecycle & Upgrade Safety",
-    "description": "Authoritative guide on contract deployment phases, versioning, and upgrade safety in Soroban.",
+    "title": "Phase 5 (issue #333): API keyword frontmatter for code-snippet search.",
+    "description": "Soroban tutorial on Phase 5 (issue #333): API keyword frontmatter for code-snippet search..",
     "category": "patterns",
     "difficulty": "advanced",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1566,13 +1599,30 @@
     "href": "/docs/patterns/lifecycle-upgrades"
   },
   {
-    "id": "patterns/multi-token-vault",
-    "title": "Multi-Token Vault",
-    "description": "A single vault contract that holds accounting balances for multiple different tokens simultaneously.",
+    "id": "patterns/merkle-proof",
+    "title": "Merkle Proof Airdrop",
+    "description": "Commit a large airdrop allowlist as a single 32-byte Merkle root and verify each claim with a proof.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 25,
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "events",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/merkle-proof"
+  },
+  {
+    "id": "patterns/multi-token-vault",
+    "title": "Multi-Token Vault",
+    "description": "Soroban tutorial on Multi-Token Vault.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
     "tags": [
       "storage",
       "tokens",
@@ -1586,7 +1636,7 @@
   {
     "id": "patterns/multisig-wallet",
     "title": "Multisig Wallet",
-    "description": "Implement M-of-N multisignature wallets with configurable thresholds, proposal approval, execution, and revocation in Soroban.",
+    "description": "Soroban tutorial on Multisig Wallet.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
@@ -1602,12 +1652,12 @@
   },
   {
     "id": "patterns/optimization-playbook",
-    "title": "Contract Optimization Playbook",
-    "description": "A systematic guide to profiling, benchmarking, and optimizing Soroban smart contracts for gas and performance.",
+    "title": "optimization-playbook",
+    "description": "Soroban tutorial on optimization-playbook.",
     "category": "patterns",
     "difficulty": "advanced",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1620,12 +1670,12 @@
   },
   {
     "id": "patterns/oracle-consumer",
-    "title": "Oracle Consumer",
-    "description": "Read external price feeds and data from oracle contracts",
+    "title": "Oracle Consumer Pattern",
+    "description": "Soroban tutorial on Oracle Consumer Pattern.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "events",
       "auth",
@@ -1638,17 +1688,13 @@
   },
   {
     "id": "patterns/oracle-price-source",
-    "title": "Oracle Price Source",
-    "description": "Publish trusted price feeds on-chain with admin auth, decimal support, and freshness timestamps",
+    "title": "Oracle Price Source Pattern",
+    "description": "Soroban tutorial on Oracle Price Source Pattern.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
-      "oracle",
-      "defi",
-      "authorization",
-      "cross-contract",
       "auth",
       "storage",
       "events",
@@ -1658,8 +1704,8 @@
   },
   {
     "id": "patterns/overview",
-    "title": "Pattern library",
-    "description": "Reusable Soroban smart contract patterns — storage, tokens, DeFi, and more.",
+    "title": "Pattern Library",
+    "description": "Soroban tutorial on Pattern Library.",
     "category": "patterns",
     "difficulty": "beginner",
     "status": "stable",
@@ -1676,12 +1722,12 @@
   },
   {
     "id": "patterns/proposal-lifecycle",
-    "title": "Proposal Lifecycle (simple-dao)",
-    "description": "Model a simple-dao proposal as an explicit state machine — Pending → Active → Succeeded/Defeated → Executed, with Pending → Cancelled.",
+    "title": "proposal-lifecycle",
+    "description": "Soroban tutorial on proposal-lifecycle.",
     "category": "patterns",
     "difficulty": "advanced",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1695,8 +1741,8 @@
   },
   {
     "id": "patterns/pull-payment",
-    "title": "Pull Payment Pattern",
-    "description": "Credit beneficiaries in storage and let them withdraw on their own schedule instead of pushing transfers on release.",
+    "title": "pull-payment",
+    "description": "Soroban tutorial on pull-payment.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
@@ -1732,12 +1778,12 @@
   },
   {
     "id": "patterns/soulbound-token",
-    "title": "Soulbound Token",
-    "description": "Non-transferable token contract for verifiable credentials, achievement badges, and identity anchors in Soroban smart contracts.",
+    "title": "Run tests for this specific crate",
+    "description": "Soroban tutorial on Run tests for this specific crate.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 25,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1760,13 +1806,29 @@
     "href": "/docs/patterns/staking"
   },
   {
-    "id": "patterns/streaming-payments",
-    "title": "Streaming Payments",
-    "description": "Linear token streaming with continuous accrual and withdrawable balance",
+    "id": "patterns/storage-kinds",
+    "title": "Storage Kinds",
+    "description": "Instance, persistent and temporary storage side by side, with TTL extension and what happens when each kind expires.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 25,
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "events",
+      "tokens"
+    ],
+    "href": "/docs/patterns/storage-kinds"
+  },
+  {
+    "id": "patterns/streaming-payments",
+    "title": "Streaming Payments",
+    "description": "Soroban tutorial on Streaming Payments.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
     "tags": [
       "",
       "auth",
@@ -1781,11 +1843,11 @@
   {
     "id": "patterns/timelock-vault",
     "title": "Timelock Vault",
-    "description": "Lock assets until a scheduled timestamp, then release them to a beneficiary.",
+    "description": "Soroban tutorial on Timelock Vault.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 20,
+    "time": 10,
     "tags": [
       "storage",
       "auth",
@@ -1797,12 +1859,12 @@
   },
   {
     "id": "patterns/token-vesting",
-    "title": "Token Vesting",
-    "description": "Linear token vesting with a cliff — fund up front, release the vested portion over time.",
+    "title": "or directly:",
+    "description": "Soroban tutorial on or directly:.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1815,12 +1877,12 @@
   },
   {
     "id": "patterns/token-wrapper",
-    "title": "Token Wrapper with Transfer Fee",
-    "description": "Fee-on-transfer wrapper pattern for Soroban tokens, treasury routing, and init validation.",
+    "title": "token-wrapper",
+    "description": "Soroban tutorial on token-wrapper.",
     "category": "patterns",
     "difficulty": "intermediate",
     "status": "stable",
-    "time": 30,
+    "time": 10,
     "tags": [
       "auth",
       "storage",
@@ -1850,7 +1912,7 @@
   },
   {
     "id": "responsive/breakpoints",
-    "title": "Responsive Breakpoint System",
+    "title": "breakpoints",
     "description": "Mobile-first responsive design guidelines, breakpoint tokens, container system, and utility classes for the Soroban Cookbook.",
     "category": "responsive",
     "difficulty": "beginner",
@@ -1898,7 +1960,7 @@
   },
   {
     "id": "security/contract-auth-audit",
-    "title": "Contract require_auth Audit",
+    "title": "Contract `require_auth` Audit",
     "description": "Per-method require_auth audit of all Soroban Cookbook example contracts (Phase 8 #638).",
     "category": "security",
     "difficulty": "beginner",
@@ -1935,7 +1997,7 @@
   },
   {
     "id": "security/fundamentals",
-    "title": "Security Fundamentals",
+    "title": "fundamentals",
     "description": "Essential security practices for Soroban smart contracts — threat modeling, secure coding patterns, and protecting funds from vulnerabilities.",
     "category": "security",
     "difficulty": "beginner",
@@ -1955,8 +2017,8 @@
   },
   {
     "id": "security/token-audit",
-    "title": "Token Pattern Security Audit",
-    "description": "Security considerations and audit checklists for Soroban token patterns — basic tokens, allowances, wrappers, vaults, vesting, and SAC integration.",
+    "title": "token-audit",
+    "description": "Soroban tutorial on token-audit.",
     "category": "security",
     "difficulty": "beginner",
     "status": "stable",

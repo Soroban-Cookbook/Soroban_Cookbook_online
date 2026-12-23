@@ -309,14 +309,8 @@ mod tests {
 
     fn funded(amount: i128) -> (Env, Actors, EscrowMultipartyClient<'static>) {
         let (env, actors, client) = setup();
-        client
-            .deposit(
-                &actors.depositor,
-                &actors.recipient,
-                &actors.arbitrator,
-                &amount,
-            )
-            .expect("deposit failed");
+        // `deposit` returns `()` on success and panics on error; failure paths
+        // are exercised with `try_deposit` in the tests below.
         client.deposit(
             &actors.depositor,
             &actors.recipient,

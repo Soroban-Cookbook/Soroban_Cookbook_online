@@ -1,83 +1,54 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import styles from './Stats.module.css';
 
-interface StatItem {
-  end: number;
-  label: string;
-  suffix?: string;
+export interface StatHighlight {
+  title: string;
+  description: string;
 }
 
-const STATS: StatItem[] = [
-  { end: 50, label: 'Smart Contract Patterns', suffix: '+' },
-  { end: 120, label: 'Contributors', suffix: '+' },
-  { end: 2400, label: 'GitHub Stars', suffix: '+' },
-  { end: 5000, label: 'Community Members', suffix: '+' },
+/**
+ * Single source of truth for the homepage highlights.
+ *
+ * These deliberately contain no counters. The previous version showed
+ * hand-typed GitHub-star, contributor and community numbers that went stale
+ * as soon as they were committed (issue #1474). Qualitative copy stays true
+ * without maintenance; if live numbers are wanted later, add them from a
+ * build-time data source rather than hard-coding them here.
+ */
+export const STAT_HIGHLIGHTS: readonly StatHighlight[] = [
+  {
+    title: 'Production-ready patterns',
+    description: 'Smart contract patterns you can copy, adapt and ship',
+  },
+  {
+    title: 'Open source',
+    description: 'Built in the open, with contributions welcome',
+  },
+  {
+    title: 'Guided learning',
+    description: 'From environment setup to advanced contract design',
+  },
+  {
+    title: 'Community driven',
+    description: 'Shaped by feedback from Soroban developers',
+  },
 ];
 
 export default function Stats() {
-  const [counts, setCounts] = useState<number[]>(() => STATS.map(() => 0));
-  const [isVisible, setIsVisible] = useState(false);
-  const gridRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let hasTriggered = false;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!hasTriggered && entries.some((entry) => entry.isIntersecting)) {
-          hasTriggered = true;
-          observer.disconnect();
-          setIsVisible(true);
-        }
-      },
-      { threshold: 0.3 },
-    );
-
-    if (gridRef.current) {
-      observer.observe(gridRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!isVisible) return;
-
-    const duration = 2000;
-    let startTime: number | undefined;
-    let animationFrame: number;
-
-    const animate = (currentTime: number) => {
-      if (startTime === undefined) startTime = currentTime;
-      const progress = Math.min((currentTime - startTime) / duration, 1);
-      const easeOutQuart = 1 - Math.pow(1 - progress, 4);
-
-      setCounts(STATS.map(({ end }) => Math.floor(easeOutQuart * end)));
-
-      if (progress < 1) {
-        animationFrame = requestAnimationFrame(animate);
-      }
-    };
-
-    animationFrame = requestAnimationFrame(animate);
-
-    return () => cancelAnimationFrame(animationFrame);
-  }, [isVisible]);
-
   return (
-    <section className={styles.statsSection}>
+    <section className={styles.statsSection} aria-labelledby="stats-heading">
       <div className={styles.container}>
-        <h2 className={styles.heading}>Trusted by the Community</h2>
-        <div ref={gridRef} className={styles.statsGrid}>
-          {STATS.map(({ label, suffix = '' }, index) => (
-            <div key={label} className={styles.statItem}>
-              <div className={styles.statNumber}>
-                {counts[index].toLocaleString()}
-                {suffix}
-              </div>
-              <div className={styles.statLabel}>{label}</div>
-            </div>
+        <h2 id="stats-heading" className={styles.heading}>
+          Built for the Soroban Community
+        </h2>
+        <ul className={styles.statsGrid}>
+          {STAT_HIGHLIGHTS.map(({ title, description }) => (
+            <li key={title} className={styles.statItem}>
+              <div className={styles.statTitle}>{title}</div>
+              <div className={styles.statLabel}>{description}</div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

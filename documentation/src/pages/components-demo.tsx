@@ -5,7 +5,7 @@
  * This page demonstrates the comprehensive button system and theme toggle.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Layout from '@theme/Layout';
 import { Button, ButtonGroup } from '../components/buttons';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -14,10 +14,14 @@ import styles from './components-demo.module.css';
 export default function ComponentsDemo(): React.ReactElement {
   const [loading, setLoading] = useState(false);
 
-  const handleLoadingDemo = () => {
-    setLoading(true);
-    setTimeout(() => setLoading(false), 2000);
-  };
+  // Simulated load: the timer is cleared if the page unmounts first.
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setLoading(false), 2000);
+    return () => clearTimeout(timer);
+  }, [loading]);
+
+  const handleLoadingDemo = () => setLoading(true);
 
   return (
     <Layout
