@@ -1,0 +1,127 @@
+---
+title: Stellar Asset Contract Client
+description: Call a Stellar Asset Contract from your own contract to transfer tokens and read balances, and see how it differs from a custom token.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="sac-client"
+  difficulty="beginner"
+  category="Token"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+Every classic Stellar asset, including XLM and USDC, can be used from Soroban through its **Stellar Asset Contract** (SAC). This example is a small contract that calls a SAC to transfer tokens and read balances, using the `token::Client` that ships with `soroban-sdk`.
+
+The problem it solves is reuse. An app that needs to move an existing asset does not need its own token contract or balance table. It needs the asset's contract address and a client. For what a SAC is and how its address is derived, see [Stellar Asset Contract (SAC)](../concepts/stellar-asset-contract.md).
+
+## How it works
+
+### Transferring tokens
+
+`transfer_token` takes the token's address as an argument, asks `from` to authorise the call, and passes the transfer on to the token contract:
+
+```rust
+    pub fn transfer_token(env: Env, token: Address, from: Address, to: Address, amount: i128) {
+        from.require_auth();
+
+        let client = token::Client::new(&env, &token);
+        client.transfer(&from, &to, &amount);
+    }
+```
+
+`token::Client::new` does not deploy or look up anything. It pairs an address with the standard token functions, and each method on it is a cross-contract call.
+
+### Reading a balance
+
+`get_balance` uses the same client:
+
+```rust
+    pub fn get_balance(env: Env, token: Address, user: Address) -> i128 {
+        let client = token::Client::new(&env, &token);
+        client.balance(&user)
+    }
+```
+
+### Testing against a real SAC
+
+The test does not need a mock token. The SDK can register a SAC in the test environment, and `StellarAssetClient` mints the starting balance:
+
+```rust
+        let token_address = env
+            .register_stellar_asset_contract_v2(admin.clone())
+            .address();
+
+        let sac = StellarAssetClient::new(&env, &token_address);
+```
+
+`mint` is called only by the test. The example contract has no mint function of its own.
+
+## Storage and auth
+
+The contract stores nothing. Balances live with the asset, and the token address is supplied on every call.
+
+| Data | Where it lives |
+| --- | --- |
+| Balance of a classic account (`G...`) | The account's trustline, or the account itself for XLM. |
+| Balance of a contract (`C...`) | A **persistent** entry that belongs to the SAC. |
+| This contract's own state | None. |
+
+| Call | Who must authorise |
+| --- | --- |
+| `transfer_token` | `from`, for both this call and the SAC `transfer` nested inside it. |
+| `get_balance` | Nobody. It is a read-only query. |
+
+The SAC runs its own `from.require_auth()` inside `transfer`. Because `transfer_token` also calls `from.require_auth()`, the user signs one authorization tree with `transfer_token` at the root and the SAC transfer beneath it. Simulating the transaction builds this tree for you. See [Authorization Trees](../concepts/authorization-trees.md).
+
+## Gotchas
+
+### How the example talks to a SAC
+
+The SDK has two clients for the same contract address:
+
+| Client | Use it for | Works with |
+| --- | --- | --- |
+| `token::Client` | Standard functions such as `transfer`, `balance`, `approve`, and `burn`. | Any [SEP-41](../concepts/sep-41-token-standard.md) token, including every SAC. |
+| `token::StellarAssetClient` | Administration such as `mint`, `clawback`, `set_admin`, and `set_authorized`. | SACs, and custom tokens that provide the same functions. |
+
+This contract needs only the first one, so it also works with custom SEP-41 tokens.
+
+### What differs from a custom token contract
+
+| | SAC | Custom token contract |
+| --- | --- | --- |
+| Code | Built into the protocol. You deploy an instance, not Wasm. | Your own Wasm, which you write, audit, and maintain. |
+| Receiving tokens | A classic account needs a trustline first, except for XLM. | Usually no setup, because balances are the contract's own storage. |
+| Largest balance | A classic account is limited to `i64`, even though the function takes `i128`. | Whatever the contract supports, usually `i128`. |
+| Issuer controls | The issuer may be able to freeze or claw back balances, depending on the asset's flags. | Only what the contract's code allows. |
+| The issuer's account | Has no balance of its own: sending to it burns tokens, and sending from it creates them. | No special meaning unless the code adds one. |
+
+The transfer code is the same for both. What changes is why a transfer can fail, so handle missing trustlines and frozen accounts when your users hold classic assets.
+
+### A failed transfer stops the whole call
+
+`client.transfer` panics if the token rejects the transfer, for example because the balance is too low, and the entire call is rolled back. To handle the failure in your contract, call `client.try_transfer` and inspect the result.
+
+### The token address is not checked
+
+The caller chooses `token`, and the contract calls whatever address it is given. That is safe here, because nothing depends on the result. A contract that records deposits or releases goods must not trust an arbitrary address: a fake token can report any balance. Store the accepted token at setup and use only that one.
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/sac-client/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh sac-client
+```
+
+Source: [`examples/sac-client`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/sac-client)

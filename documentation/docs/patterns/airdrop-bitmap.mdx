@@ -41,7 +41,7 @@ pub struct AirdropBitmap {
 impl AirdropBitmap {
     /// Creates a new bitmap with enough bits for `max_claimers` claimers.
     pub fn new(max_claimers: u32) -> Self {
-        let bytes_needed = ((max_claimers + 7) / 8) as usize;
+        let bytes_needed = max_claimers.div_ceil(8) as usize;
         AirdropBitmap {
             claims: vec![0u8; bytes_needed],
         }
@@ -91,7 +91,7 @@ impl AirdropBitmap {
     }
 ```
 
-The tests cover single claims, ten claimants in a row, and a double claim that must panic with `Airdrop already claimed by index 0`.
+The tests cover the first and last index, claims on either side of a byte boundary, indexes past the declared capacity, and a double claim, which must panic with a message such as `Airdrop already claimed by index 0` and leave the bitmap unchanged.
 
 ## Storage and auth
 

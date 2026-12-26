@@ -33,14 +33,14 @@ stellar contract build
 
 Expected output:
 
-```
+```text
 Compiling my-first-contract v0.1.0
 Finished release [optimized] target(s) in 2.34s
 ```
 
 The compiled WASM file is located at:
 
-```
+```text
 target/wasm32-unknown-unknown/release/my_first_contract.wasm
 ```
 
@@ -54,7 +54,7 @@ ls -lh target/wasm32-unknown-unknown/release/*.wasm
 
 Expected output:
 
-```
+```text
 -rw-r--r-- 1 user group 123K Mar 23 10:30 target/wasm32-unknown-unknown/release/my_first_contract.wasm
 ```
 
@@ -80,7 +80,7 @@ stellar keys address my-testnet-account
 
 Expected output:
 
-```
+```text
 GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 ```
 
@@ -115,7 +115,7 @@ stellar network ls
 
 Expected output:
 
-```
+```text
 testnet
   RPC URL: https://soroban-testnet.stellar.org
   Network Passphrase: Test SDF Network ; September 2015
@@ -146,7 +146,7 @@ stellar contract deploy \
 
 Expected output:
 
-```
+```text
 Contract deployed successfully.
 Contract ID: CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4
 ```
@@ -197,7 +197,7 @@ This shows:
 
 Example output for the cookbook [`hello-world`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/hello-world) crate:
 
-```
+```text
 Functions:
   hello() -> String
   set_message(message: String) -> ()
@@ -222,7 +222,7 @@ stellar contract invoke \
 
 Expected output for `examples/hello-world` (default instance storage):
 
-```
+```text
 "Hello, Soroban!"
 ```
 
@@ -242,7 +242,7 @@ stellar contract invoke \
 
 Expected output:
 
-```
+```text
 1
 ```
 
@@ -260,7 +260,7 @@ stellar contract invoke \
 
 Expected output:
 
-```
+```text
 1
 ```
 

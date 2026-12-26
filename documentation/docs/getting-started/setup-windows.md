@@ -55,7 +55,7 @@ This command:
 
 Expected output:
 
-```
+```text
 Installing: Virtual Machine Platform
 Virtual Machine Platform has been installed.
 Installing: Windows Subsystem for Linux
@@ -75,7 +75,7 @@ After installation, Ubuntu will launch. You'll be prompted to:
 
 Example:
 
-```
+```text
 Installing, this may take a few minutes...
 Please create a default UNIX user account. The username does not need to match your Windows user name.
 For more information visit: https://aka.ms/wsldocs
@@ -224,7 +224,7 @@ rustup target list | grep wasm32-unknown-unknown
 Expected output includes `stellar` version output (whatever you installed) and `wasm32-unknown-unknown` in `rustup target list --installed`. Do not treat sample version numbers as a required pin.
 Expected output:
 
-```
+```text
 === WSL Verification ===
   * Ubuntu                            Running           2
 

@@ -1721,6 +1721,22 @@
     "href": "/docs/patterns/overview"
   },
   {
+    "id": "patterns/payment-splitter",
+    "title": "Payment Splitter",
+    "description": "Split a contracts token balance between fixed payees using basis-point shares, and carry the rounding remainder into the next split.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/payment-splitter"
+  },
+  {
     "id": "patterns/proposal-lifecycle",
     "title": "proposal-lifecycle",
     "description": "Soroban tutorial on proposal-lifecycle.",
@@ -1755,6 +1771,39 @@
       "tokens"
     ],
     "href": "/docs/patterns/pull-payment"
+  },
+  {
+    "id": "patterns/royalty-splitter",
+    "title": "Royalty Splitter",
+    "description": "Record what each royalty recipient is owed and let them withdraw it once, with no percentage math or rounding on-chain.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "events",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/royalty-splitter"
+  },
+  {
+    "id": "patterns/sac-client",
+    "title": "Stellar Asset Contract Client",
+    "description": "Call a Stellar Asset Contract from your own contract to transfer tokens and read balances, and see how it differs from a custom token.",
+    "category": "patterns",
+    "difficulty": "intermediate",
+    "status": "stable",
+    "time": 10,
+    "tags": [
+      "auth",
+      "storage",
+      "errors",
+      "tokens"
+    ],
+    "href": "/docs/patterns/sac-client"
   },
   {
     "id": "patterns/single-range-clmm",

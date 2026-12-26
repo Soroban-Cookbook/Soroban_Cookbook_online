@@ -1,0 +1,124 @@
+---
+title: Royalty Splitter
+description: Record what each royalty recipient is owed and let them withdraw it once, with no percentage math or rounding on-chain.
+image: /img/soroban-social-card.png
+---
+
+<PatternMeta
+  slug="royalty-splitter"
+  difficulty="beginner"
+  category="Token"
+  status="stable"
+  lastReviewed="December 2026"
+/>
+
+## What it demonstrates
+
+This example keeps a separate balance for each royalty recipient. `credit` adds to a recipient's balance, `pending` reads it, and `withdraw` clears it and marks the recipient as paid, so nobody can be paid twice.
+
+The problem it solves is isolation. When one transaction pays every recipient, a single failed payment blocks them all. When each recipient has their own balance and their own withdrawal, one recipient's problem never affects another.
+
+:::warning[An accounting sketch, not a finished splitter]
+
+Despite its name, the contract does not divide a payment into shares, and it does not transfer tokens. `withdraw` only returns the amount owed. For a contract that calculates shares and moves tokens, see [Payment Splitter](./payment-splitter.mdx).
+
+:::
+
+## How it works
+
+### Crediting a recipient
+
+`credit` adds an amount to the recipient's balance. It uses `checked_add`, so an overflow returns `Error::Overflow` and leaves the stored balance as it was:
+
+```rust
+    pub fn credit(env: Env, recipient: Address, amount: i128) -> Result<(), Error> {
+        recipient.require_auth();
+        let key = DataKey::Credit(recipient);
+        let current: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        let updated = current.checked_add(amount).ok_or(Error::Overflow)?;
+        env.storage().persistent().set(&key, &updated);
+        Ok(())
+    }
+```
+
+### Withdrawing once
+
+`withdraw` first checks whether the recipient has already been paid, then whether there is anything to pay:
+
+```rust
+        let withdrawn_key = DataKey::Withdrawn(recipient.clone());
+        if env.storage().persistent().has(&withdrawn_key) {
+            return Err(Error::AlreadyWithdrawn);
+        }
+
+        let credit_key = DataKey::Credit(recipient);
+        let amount: i128 = env.storage().persistent().get(&credit_key).unwrap_or(0);
+        if amount <= 0 {
+            return Err(Error::NothingToWithdraw);
+        }
+```
+
+It then removes the balance and sets the paid marker before it returns the amount:
+
+```rust
+        env.storage().persistent().remove(&credit_key);
+        env.storage().persistent().set(&withdrawn_key, &true);
+
+        Ok(amount)
+```
+
+If you add a token transfer, put it after these two writes. Updating your own state before calling another contract is the safe order.
+
+## Storage and auth
+
+| Key | Storage type | Holds |
+| --- | --- | --- |
+| `DataKey::Credit(Address)` | **Persistent** | The recipient's unpaid balance. Removed on withdrawal. |
+| `DataKey::Withdrawn(Address)` | **Persistent** | A marker that the recipient has been paid. Never removed. |
+
+Both records are about money, so neither can be allowed to disappear. A persistent entry whose time to live (TTL) runs out is archived and can be restored, whereas an expired temporary entry is deleted for good. The example never extends a TTL itself. See [Storage TTL](../concepts/storage-ttl.md).
+
+| Call | Who must authorise |
+| --- | --- |
+| `credit` | The **recipient**, through `recipient.require_auth()`. |
+| `withdraw` | The recipient, through `recipient.require_auth()`. |
+| `pending` | Nobody. It is a read-only query. |
+
+## Gotchas
+
+### There is no rounding, and no remainder
+
+The contract stores the exact amounts it is given, so it never rounds and never has a remainder to assign. That decision belongs to whoever calculates the amounts before calling `credit`.
+
+Suppose 100 units are split equally between three recipients. Rounding down gives 33 each and leaves 1 unit over. The contract cannot see that unit, so if the caller credits 33 three times, no record of it exists. Choose a rule and apply it before crediting:
+
+- **Give it to one recipient.** Credit 33, 33, and 34, so that the credits add up to the full payment.
+- **Carry it forward.** Add it to the next payment, which is what [Payment Splitter](./payment-splitter.mdx) does.
+
+### Recipients can credit themselves
+
+The only signature `credit` asks for is the recipient's own, so any address can give itself any balance. That is harmless while no tokens move. Before you add a transfer, require authorization from the payer or an admin instead, and take the tokens into the contract in the same call.
+
+### Later credits are locked
+
+The `Withdrawn` marker is permanent. A recipient who has withdrawn can still be credited, but every later `withdraw` fails with `AlreadyWithdrawn` and the new balance is stuck. Royalties are usually paid repeatedly, so a real contract should drop the marker. Removing the `Credit` entry already prevents a double payment.
+
+### Amounts are not validated
+
+`credit` accepts zero and negative amounts. A negative credit lowers the balance and can take it below zero, in which case `withdraw` returns `NothingToWithdraw`. Reject amounts that are not positive unless you want corrections to work this way.
+
+## Run it
+
+From the repository root:
+
+```bash
+cargo test --manifest-path examples/royalty-splitter/Cargo.toml
+```
+
+Or use the same script CI runs:
+
+```bash
+./scripts/test-examples.sh royalty-splitter
+```
+
+Source: [`examples/royalty-splitter`](https://github.com/Soroban-Cookbook/Soroban_Cookbook_online/tree/main/examples/royalty-splitter)
