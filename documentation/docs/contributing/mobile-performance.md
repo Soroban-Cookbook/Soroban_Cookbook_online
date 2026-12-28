@@ -84,17 +84,13 @@ Mobile-first breakpoint system with proper viewport configuration:
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ```
 
-### 5. Lighthouse CI Integration
+### 5. Manual Mobile Audits
 
-Automated mobile performance audits on every PR:
-- **Emulated mobile**: Moto G4, 4G throttling
-- **CPU Slowdown**: 4x (realistic mobile conditions)
-- **Pages Audited**: Home, /docs, /docs/patterns/overview
+Performance budgets are checked manually rather than in CI. Target scores on mobile emulation:
+- **Pages to check**: `/`, `/docs`, `/docs/patterns/overview`
 - **Performance Target**: ≥ 90
 - **Accessibility Target**: ≥ 90
 - **SEO Target**: ≥ 90
-
-Configuration: `lighthouserc.json`
 
 ## Performance Budgets
 
@@ -134,33 +130,28 @@ File-based budgets tracked in `.performancebudget.json`:
 - Set `font-display: swap`
 
 ### 4. Bundle Analysis
-Local Lighthouse audit:
+Build and serve locally, then inspect with Lighthouse in Chrome DevTools or the Lighthouse CLI:
 ```bash
 cd documentation
 bun run build
-bun run lighthouse  # If available, or use lighthouse CLI
+bun run serve
 ```
 
 ## Verification & Monitoring
 
 ### Local Testing
 ```bash
-# Build documentation
+# Build and serve documentation locally
+cd documentation
 bun run build
+bun run serve
 
-# Run Lighthouse audit locally
-npx lighthouse https://localhost:3000 \
-  --emulated-form-factor=mobile \
-  --throttle-cpu-slowdown=4
+# In another terminal, run a manual mobile Lighthouse audit
+npx lighthouse http://localhost:3000 --form-factor=mobile
 ```
 
-### CI/CD Verification
-All PRs run automated Lighthouse audits against:
-- Homepage (`/`)
-- Documentation (`/docs`)
-- Patterns overview (`/docs/patterns/overview`)
-
-Fails if mobile performance < 90.
+### Review Process
+CI does not enforce Lighthouse budgets. Contributors changing layout, fonts, images, or client bundles should run a local mobile Lighthouse check before opening a PR and note any score regressions in the PR description.
 
 ### Key Metrics to Monitor
 1. **Largest Contentful Paint (LCP)**: Should be < 2.5s
