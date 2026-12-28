@@ -554,7 +554,7 @@ Create a Slack or Discord Incoming Webhook and store it as the `SLACK_WEBHOOK_UR
 - [ ] Add build caching to speed up deployments
 - [ ] Add performance metrics collection
 - [ ] Implement preview deployments for pull requests
-- [ ] Add automated lighthouse audits
+- [ ] (Removed) Automated lighthouse audits are currently manual.
 - [x] Set up deployment notifications
 
 ## Support
