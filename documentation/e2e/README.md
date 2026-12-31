@@ -12,10 +12,7 @@ bunx playwright install --with-deps chromium
 ```
 
 Note: Ensure the `STELLAR_CLI_VERSION` environment variable is set to a valid version (e.g., `v22.0.0`). If the CI fails with a 404 error, verify that the version specified in the workflow configuration exists in the Stellar CLI releases.
-
-## Running Tests
-
-Tests run against a production build of the site. You must build the site first:
+Note: Ensure the `STELLAR_CLI_VERSION` environment variable is set to a valid version (e.g., `v23.0.0`). If the CI fails with a 404 error, verify that the version specified in the workflow configuration exists in the Stellar CLI releases.
 
 ```bash
 bun run build
