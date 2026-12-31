@@ -7,7 +7,7 @@ This directory contains Playwright end-to-end tests for the Soroban Cookbook. Th
 Ensure you have [Bun](https://bun.sh/) installed. Then, install dependencies and the Playwright browsers:
 
 ```bash
-bun install --frozen-lockfile
+bun install
 bunx playwright install --with-deps chromium
 ```
 
