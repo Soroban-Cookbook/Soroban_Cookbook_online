@@ -9,7 +9,7 @@ module.exports = {
     assert: {
       preset: "lighthouse:no-pwa",
       assertions: {
-        "winner must be deterministic for fixed reveals": "off"
+        "categories:performance": ["error", { "minScore": 0.9 }]
       }
     },
   },
