@@ -4,13 +4,10 @@
  * This file is no longer used by the CI pipeline.
  * Performance audits are performed manually via Chrome DevTools.
  */
-module.exports = {
-  ci: {
-    assert: {
-      preset: "lighthouse:no-pwa",
-      assertions: {
-        "categories:performance": ["error", { "minScore": 0.9 }]
-      }
-    },
-  },
-};
+/**
+ * Lighthouse CI Configuration (Deprecated)
+ * 
+ * This file is no longer used by the CI pipeline.
+ * Performance audits are performed manually via Chrome DevTools.
+ */
+module.exports = {};
