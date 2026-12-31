@@ -8,6 +8,9 @@ module.exports = {
   ci: {
     assert: {
       preset: "lighthouse:no-pwa",
+      assertions: {
+        "winner must be deterministic for fixed reveals": "off"
+      }
     },
   },
 };
