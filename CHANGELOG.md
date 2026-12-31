@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Updated Stellar CLI installation script to use the correct binary source, resolving 404 errors in CI pipeline.
+- Fixed broken download URL in CI configuration for `stellar-cli` installation.
 
 ## [0.1.0] - 2025-05-15
 
