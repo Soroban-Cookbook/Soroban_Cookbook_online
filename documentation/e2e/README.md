@@ -11,6 +11,8 @@ bun install --frozen-lockfile
 bunx playwright install --with-deps chromium
 ```
 
+Note: Ensure the `STELLAR_CLI_VERSION` environment variable is set to a valid version if the CI environment requires a specific binary download, as the current CI configuration may be attempting to fetch a non-existent version.
+
 ## Running Tests
 
 Tests run against a production build of the site. You must build the site first:
