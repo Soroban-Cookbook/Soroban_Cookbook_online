@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Fixed broken download URL in CI configuration for `stellar-cli` installation, resolving 404 errors.
+- Updated `stellar-cli` installation logic to avoid 404 errors on latest release redirects.
 
 ## [0.1.0] - 2025-05-15
 
