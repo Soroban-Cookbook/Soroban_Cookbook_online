@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2025-05-15
 
-### Added
+- Stellar CLI binary source: https://github.com/stellar/stellar-cli/releases/latest/download/stellar-cli-linux-amd64.tar.gz
 - Initial documentation structure and core examples.
 - `examples/pull-payment`: Implementation of pull-based payment pattern.
 - `examples/storage-ttl`: Demonstration of Soroban TTL management.
