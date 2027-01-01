@@ -8,12 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Updated Stellar CLI installation script to use the correct binary source, resolving 404 errors in CI pipeline.
-- Updated Stellar CLI installation script to use the correct binary source, resolving 404 errors in CI pipeline.
-- Fixed broken download URL in CI configuration for `stellar-cli` installation.
-- Stellar CLI binary source: https://github.com/stellar/stellar-cli/releases/download/v0.2.0/stellar-cli-linux-amd64.tar.gz
-- Updated Stellar CLI installation script to use the correct binary source, resolving 404 errors in CI pipeline.
-- Fixed broken download URL in CI configuration for `stellar-cli` installation.
+- Fixed broken download URL in CI configuration for `stellar-cli` installation, resolving 404 errors.
 
 ## [0.1.0] - 2025-05-15
 
