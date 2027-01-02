@@ -173,7 +173,7 @@ Because GitHub Pages only supports a single active custom domain/deployment per 
    - Deploys automatically on push/merge to `staging`.
    - Generates the build with `SITE_URL` dynamically set to `https://staging.soroban-cookbook.dev`.
    - Pushes the compiled static directory to a dedicated **`gh-pages-staging`** branch using `peaceiris/actions-gh-pages`.
-   - This ensures staging remains safely isolated. Your custom domain provider (or external hosting platforms such as Vercel, Netlify, or Cloudflare Pages) can then be pointed to read from the `gh-pages-staging` branch to serve the staging site at `https://staging.soroban-cookbook.dev` without ever affecting your live site!
+   - This ensures staging remains safely isolated. Your custom domain provider (or external hosting platforms such as Vercel, Netlify, or Cloudflare Pages) can then be pointed to read from the `gh-pages-staging` branch to serve the staging site at `https://staging.soroban-cookbook.dev` without ever affecting your live site.!
 
 ##### Step-by-Step Staging and Production Release Process
 
@@ -554,7 +554,7 @@ Create a Slack or Discord Incoming Webhook and store it as the `SLACK_WEBHOOK_UR
 - [ ] Add build caching to speed up deployments
 - [ ] Add performance metrics collection
 - [ ] Implement preview deployments for pull requests
-- [ ] Add automated lighthouse audits
+- [ ] (Removed) Automated lighthouse audits are currently manual.
 - [x] Set up deployment notifications
 
 ## Support
