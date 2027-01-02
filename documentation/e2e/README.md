@@ -11,13 +11,12 @@ bun install --frozen-lockfile
 bunx playwright install --with-deps chromium
 ```
 
-Note: Ensure the `STELLAR_CLI_VERSION` environment variable is set to a valid release version (e.g., `v22.0.0`). If the CI fails with a 404 error, verify that the version specified in the workflow configuration exists in the [Stellar CLI releases](https://github.com/stellar/stellar-cli/releases).
+Note: Ensure the `STELLAR_CLI_VERSION` environment variable is set to a valid version (e.g., `v22.0.0`). If the CI fails with a 404 error, verify that the version specified in the workflow configuration exists in the [Stellar CLI releases](https://github.com/stellar/stellar-cli/releases).
 
 ```bash
 bun run build
 bun run serve
-```
-Note: Ensure the `STELLAR_CLI_VERSION` environment variable is set to a valid version (e.g., `v23.0.0`). If the CI fails with a 404 error, verify that the version specified in the workflow configuration exists in the [Stellar CLI releases](https://github.com/stellar/stellar-cli/releases).
+``` If the CI fails with a 404 error, verify that the version specified in the workflow configuration exists in the [Stellar CLI releases](https://github.com/stellar/stellar-cli/releases).
 - **Run all tests:** `bun run test:e2e`
 - **Run a specific file:** `bunx playwright test documentation/e2e/smoke.spec.ts`
 - **Run a specific test:** `bunx playwright test -g "navbar is visible"`
